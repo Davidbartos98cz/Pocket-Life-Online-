@@ -1,0 +1,18 @@
+JAK SPUSTIT POCKET LIFE PRO TEBE A KAMARÁDA (cca 10 minut, zdarma)
+
+A) Render.com (odkaz, který kamarád otevře bez účtu)
+ 1. Na github.com si vytvoř účet a nový repozitář (New repository, název třeba pocket-life).
+ 2. Klikni "uploading an existing file" a nahraj VŠECHNY soubory ze složky (jsou bez podsložek).
+    Potvrď "Commit changes".
+ 3. Na render.com se přihlas přes GitHub, klikni New + -> Blueprint,
+    vyber repozitář pocket-life a potvrď. Render přečte render.yaml sám.
+ 4. Za 2-3 minuty dostaneš adresu typu https://pocket-life-xxxx.onrender.com
+    Tu pošli kamarádovi. Otevřete ji oba, vytvořte postavy a v panelu
+    "Hráči online" se uvidíte.
+ Poznámka: na bezplatném plánu server po 15 min bez provozu usne,
+ první otevření pak trvá asi minutu.
+
+B) Jen na zkoušku z tvého počítače
+ 1. Nainstaluj Node.js (nodejs.org), ve složce spusť: npm install  a pak  npm start
+ 2. Na stejné Wi-Fi otevře kamarád http://IP-TVÉHO-POČÍTAČE:3000
+    (IP zjistíš příkazem ipconfig / ifconfig).
