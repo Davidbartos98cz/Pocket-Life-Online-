@@ -9,20 +9,20 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
 const MAX_CLIENTS = +process.env.MAX_CLIENTS || 200;
 const PUBLIC = __dirname;
-const STATIC = new Set(['index.html','jumpa.html','jumpa-cover.png','jumpa-square.png','jumpa-thumb.jpg','bartechxx.html','pocketlife-cover.jpg','manifest.webmanifest','sw.js','icon-192.png','icon-512.png']);
+const STATIC = new Set(['index.html','jumpa.html','jumpa-cover.png','jumpa-square.png','jumpa-thumb.jpg','bartechxx.html','pocketlife-cover.jpg','ads.js','jumpa.webmanifest','jumpa-192.png','jumpa-512.png','manifest.webmanifest','sw.js','icon-192.png','icon-512.png']);
 const TOPICS = new Set(['chat', 'gift', 'claim', 'hinv', 'hok', 'hres', 'raid', 'raidres', 'friend']);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
 
 // ---------- perzistence žebříčku ----------
-let board = {};
-try { board = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')).board || {}; } catch (e) { board = {}; }
+let board = {}, jboard = {};
+try { const d = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); board = d.board || {}; jboard = d.jboard || {}; } catch (e) { board = {}; jboard = {}; }
 let saveT = null;
 function save() {
   if (saveT) return;
   saveT = setTimeout(() => {
     saveT = null;
     const tmp = DATA_FILE + '.tmp';
-    try { fs.writeFileSync(tmp, JSON.stringify({ board })); fs.renameSync(tmp, DATA_FILE); } catch (e) { console.error('save failed', e.message); }
+    try { fs.writeFileSync(tmp, JSON.stringify({ board, jboard })); fs.renameSync(tmp, DATA_FILE); } catch (e) { console.error('save failed', e.message); }
   }, 2000);
 }
 function topBoard() {
@@ -36,6 +36,7 @@ function record(name, score) {
   if (score > (board[name] || 0)) { board[name] = score; save(); }
 }
 
+const jlimit = new Map();
 // ---------- HTTP (statické soubory + API) ----------
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -46,7 +47,37 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/config') {
     const sup = process.env.SUPPORT_URL || '';
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    return res.end(JSON.stringify({ support: sup.startsWith('https://') ? sup : '' }));
+    const ac = process.env.ADSENSE_CLIENT || '';
+    return res.end(JSON.stringify({ support: sup.startsWith('https://') ? sup : '', adsClient: /^ca-pub-\d{6,}$/.test(ac) ? ac : '', adsTest: process.env.ADS_TEST === '1' }));
+  }
+  if (url.pathname === '/ads.txt') {
+    const ac = process.env.ADSENSE_CLIENT || '';
+    if (!/^ca-pub-\d{6,}$/.test(ac)) { res.writeHead(404); return res.end('Not found'); }
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('google.com, ' + ac.replace('ca-', '') + ', DIRECT, f08c47fec0942fa0\n');
+  }
+  if (url.pathname === '/api/jtop') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+    return res.end(JSON.stringify(Object.entries(jboard).map(([n, h]) => ({ n, h })).sort((a, b) => b.h - a.h).slice(0, 20)));
+  }
+  if (url.pathname === '/api/jscore' && req.method === 'POST') {
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const now = Date.now();
+    if (now - (jlimit.get(ip) || 0) < 3000) { res.writeHead(429); return res.end(); }
+    jlimit.set(ip, now); if (jlimit.size > 5000) jlimit.clear();
+    let body = '';
+    req.on('data', d => { body += d; if (body.length > 300) req.destroy(); });
+    req.on('end', () => {
+      let m = null; try { m = JSON.parse(body); } catch (e) {}
+      const n = m && String(m.n || '').replace(/[\u0000-\u001f]/g, '').slice(0, 16).trim();
+      const h = m && Math.floor(+m.h);
+      if (n && isFinite(h) && h > 0 && h <= 20000 && (n in jboard || Object.keys(jboard).length < 5000) && h > (jboard[n] || 0)) { jboard[n] = h; save(); }
+      res.writeHead(204, { 'Access-Control-Allow-Origin': '*' }); res.end();
+    });
+    return;
+  }
+  if (url.pathname === '/api/jscore' && req.method === 'OPTIONS') {
+    res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type' }); return res.end();
   }
   if (url.pathname === '/health') { res.writeHead(200); return res.end('ok'); }
   let p = decodeURIComponent(url.pathname);
@@ -177,4 +208,4 @@ jwss.on('connection', (ws, req) => {
 setInterval(() => { for (const ws of jwss.clients) { if (ws.isAlive === false) { ws.terminate(); continue; } ws.isAlive = false; try { ws.ping(); } catch (e) {} } }, 30000);
 
 server.listen(PORT, () => console.log('Pocket Life server běží na portu ' + PORT));
-process.on('SIGTERM', () => { try { fs.writeFileSync(DATA_FILE, JSON.stringify({ board })); } catch (e) {} process.exit(0); });
+process.on('SIGTERM', () => { try { fs.writeFileSync(DATA_FILE, JSON.stringify({ board, jboard })); } catch (e) {} process.exit(0); });

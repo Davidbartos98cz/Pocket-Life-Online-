@@ -1,0 +1,16 @@
+{
+ "name": "Jumpa – Bartechxx",
+ "short_name": "Jumpa",
+ "description": "Skákačka se 100 levely a online režimem Do temna",
+ "start_url": "./jumpa.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#1a1238",
+ "theme_color": "#1a1238",
+ "lang": "cs",
+ "icons": [
+  {"src": "jumpa-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+  {"src": "jumpa-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+ ]
+}

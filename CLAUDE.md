@@ -41,3 +41,11 @@ Render sleduje GitHub repo. Po `git push` se nasadí samo; **index.html musí b�
 - v24: **šipky** vlevo dole místo joysticku (`#v3pad`, posílají `setStick`; ▲ držená přes 1,3 s = běh; klávesové šipky ◀▶ otáčí). **Auto**: kamera ze třetí osoby za autem (`D.cy`, `D.cp`, nenaráží do budov), arkádové řízení (plyn 22, brzda, couvání, natočení i na místě při plynu), náraz jen zpomalí podle úhlu. Chůze zůstává z první osoby. **Realistická noc**: méně fialové mlhy (NOIR jen 0.2), teplé světelné znečištění nad městem, lesklé silnice v noci (PBR), odlesky lamp na silnici (`streakM`, natáčí se ke kameře), světla aut na silnici (`beamM`), slabší vinětace.
 - Pride a záhadné postavy (hitM) nejdou zasáhnout zbraní: paprsek se o ně zastaví a výstřely je nestraší.
 - Otevřené: ověřit FPS na skutečném telefonu a podle toho doladit výchozí Auto; vyplnit `SUPPORT_URL` a skutečnou adresu z Renderu pro trailer a web; trailery a web (jsou mimo repo).
+
+## Jumpa, web studia, reklamy (v25)
+- `jumpa.html` – skákačka Jumpa (samostatná, vanilla JS): 100 levelů + režim **Do temna** (věž nahoru, každých 50 m nový svět a víc tmy, zespodu stoupá temnota). Online místnosti přes WebSocket `/jws` (server.js, max 8 hráčů, stejný seed = stejná mapa). Uložení `localStorage` `jumpa1`. Denní série (`D.streak`, `D.daily`), denní úkoly (`D.mis`, funkce `mis(k,v)`), žebříček `/api/jtop` + `/api/jscore` (ukládá se do `data.json` jako `jboard`). PWA: `jumpa.webmanifest`, `jumpa-192/512.png`.
+- `bartechxx.html` – web studia; hry v poli `GAMES`, kontakt v `CONTACT`.
+- `ads.js` – společný modul reklam (`window.BXAds`): `rewarded(name,onReward)`, `maybeInterstitial(name,cb)` (max po 3 kolech, ≥150 s odstup), `banner`. Bez nastavení běží ukázka; s proměnnou `ADSENSE_CLIENT=ca-pub-…` na Renderu se načte Google H5 Games Ads (adBreak). `ADS_TEST=1` = testovací reklamy. Server pak servíruje i `/ads.txt`. Během reklamy `window.__adPause=true` (Pocket Life tick stojí).
+- Pocket Life: tlačítka `#adBonus` (peníze za reklamu, 10 min odstup) a `#adBail` (vrácení peněz po zatčení, týž den), vnucená reklama jen po spánku doma.
+- WebSocket servery jsou `noServer` a směrují se v `server.on('upgrade')` podle cesty (`/ws` Pocket Life, `/jws` Jumpa).
+- sw.js je pro ne-HTML soubory cache-first: při změně `ads.js` nebo obrázků zvyš číslo cache.

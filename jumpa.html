@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1a1238">
+<link rel="manifest" href="jumpa.webmanifest">
+<link rel="apple-touch-icon" href="jumpa-192.png">
+<script src="ads.js"></script>
 <title>Jumpa – Bartechxx</title>
 <link rel="artifact-thumbnail" href="jumpa-thumb.jpg">
 <meta property="og:image" content="jumpa-cover.png">
@@ -73,6 +76,11 @@ input[type=text]{width:100%;padding:12px;border-radius:12px;border:0;font-size:1
 .adbox{width:100%;max-width:420px;text-align:center}
 .adtag{display:inline-block;background:#f5c518;color:#000;font-weight:900;padding:2px 8px;border-radius:4px;font-size:12px}
 .adart{height:220px;border-radius:16px;margin:12px 0;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;padding:20px;background:linear-gradient(135deg,#ff6b6b,#6c4bff)}
+.mis{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #ffffff14}.mis:last-child{border:0}
+.mis .bar{height:7px;border-radius:4px;background:#0006;overflow:hidden;margin-top:4px}.mis .bar i{display:block;height:100%;background:#2fbf71}
+.mis button{flex:0 0 auto;width:auto;margin:0;padding:8px 12px;font-size:14px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:12px 0}.days div{border-radius:10px;background:#ffffff14;padding:6px 2px;font-size:11px;font-weight:800}.days div b{display:block;font-size:15px}.days .on{background:#f5c518;color:#2a1a00}.days .ok{opacity:.45}
+.lb{font-size:14px}.lb div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #ffffff10}.lb .me{color:#ffe259;font-weight:800}
 #rot{position:fixed;bottom:130px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:5;background:#0007;border-radius:10px;padding:6px 10px;font-size:12px;display:none}
 </style>
 </head>
@@ -101,7 +109,9 @@ input[type=text]{width:100%;padding:12px;border-radius:12px;border:0;font-size:1
     <button class="btn d" id="bChar">🎨 Postava</button>
     <button class="btn d" id="bSnd">🔊 Zvuk</button>
   </div>
-  <div style="text-align:center;opacity:.5;font-size:12px;margin-top:10px">Verze 0.1 · 100 levelů · 10 světů</div>
+  <div class="card" id="misCard"><div class="lab" style="margin-top:0">✅ Denní úkoly</div><div id="misList"></div></div>
+  <button class="btn d" id="bInstall" style="display:none">📲 Přidat Jumpu na plochu</button>
+  <div style="text-align:center;opacity:.5;font-size:12px;margin-top:10px">Verze 0.2 · 100 levelů · 10 světů</div>
 </div></div>
 
 <!-- TVORBA POSTAVY -->
@@ -128,6 +138,7 @@ input[type=text]{width:100%;padding:12px;border-radius:12px;border:0;font-size:1
     <div class="row" style="margin-top:6px"><input type="text" id="iRoom" maxlength="8" placeholder="Kód místnosti" style="text-transform:uppercase"><button class="btn y" id="bTwJoin" style="flex:0 0 auto;width:auto;margin:0">Připojit</button></div>
     <div id="twNet" style="font-size:13px;opacity:.85;margin-top:8px"></div>
   </div>
+  <div class="card"><div class="lab" style="margin-top:0">🏆 Nejvýš na světě</div><div class="lb" id="twTop">Načítám…</div></div>
 </div></div>
 
 <!-- MAPA -->
@@ -152,10 +163,19 @@ input[type=text]{width:100%;padding:12px;border-radius:12px;border:0;font-size:1
 <div class="scr" id="sShop"><div class="wrap">
   <div class="top"><button class="back" data-go="sTitle">◀ Zpět</button><h2>Obchod</h2><span class="pill" id="sCoins"></span></div>
   <button class="btn y" id="bFree">🎁 Truhla zdarma<small>za zhlédnutí reklamy</small></button>
-  <button class="btn g" id="bDaily">📅 Denní odměna<small>100 mincí každý den</small></button>
+  <button class="btn g" id="bDaily">📅 Denní odměna<small>každý den víc</small></button>
   <button class="btn" id="bChest1">📦 Truhla – 150 🪙<small>náhodný předmět</small></button>
   <button class="btn o" id="bChest2">💎 Velká truhla – 600 🪙<small>minimálně vzácný předmět</small></button>
   <button class="btn d" id="bNoAds">🚫 Odstranit reklamy<small>jednorázová platba (připravuje se)</small></button>
+</div></div>
+
+<!-- DENNÍ ODMĚNA -->
+<div class="ov" id="oDaily"><div class="box">
+  <h2>Denní odměna</h2>
+  <div id="dyInfo" style="opacity:.85"></div>
+  <div class="days" id="dyDays"></div>
+  <button class="btn y" id="bDy2">📺 Vyzvednout 2×<small>za zhlédnutí reklamy</small></button>
+  <button class="btn g" id="bDy1">Vyzvednout</button>
 </div></div>
 
 <!-- PAUZA -->
@@ -198,13 +218,7 @@ input[type=text]{width:100%;padding:12px;border-radius:12px;border:0;font-size:1
   <button class="btn d" id="bItClose">Zavřít</button>
 </div></div>
 
-<!-- REKLAMA (simulace) -->
-<div class="ov" id="ad"><div class="adbox">
-  <span class="adtag">REKLAMA</span>
-  <div class="adart" id="adArt"></div>
-  <div id="adTxt" style="opacity:.8"></div>
-  <button class="btn d" id="adClose" style="margin-top:12px">Zavřít ✕</button>
-</div></div>
+
 
 <script>
 'use strict';
@@ -234,7 +248,7 @@ function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(D))}catch(e){}}
 /* ---------- ZVUK ---------- */
 let AC=null;
 function snd(f,d,type,vol,slide){
-  if(!D.snd)return;
+  if(!D.snd||(typeof adOpen!=='undefined'&&adOpen))return;
   try{
     AC=AC||new (window.AudioContext||window.webkitAudioContext)();
     const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
@@ -511,7 +525,7 @@ function die(why){
   setTimeout(()=>{
     if(!GM)return;
     $('#dTitle').textContent=GM.tower?(GM.lastRw.rec?'Nový rekord! 🏆':'Konec výstupu'):why==='Čas vypršel'?'Čas vypršel!':'Au!';
-    $('#dInfo').innerHTML=GM.tower?`${why}<br><b style="font-size:26px">${Math.floor(GM.maxM)} m</b><br>rekord ${D.bestTower} m · +${GM.lastRw.r} 🪙`:esc0(why);
+    $('#dInfo').innerHTML=GM.tower?`${why}<br><b style="font-size:26px">${Math.floor(GM.maxM)} m</b><br>rekord ${D.bestTower} m · +${GM.lastRw.r} 🪙`+(GM.lastRw.miss?`<br><b style="color:#ffe259">Chybělo jen ${GM.lastRw.miss} m do rekordu!</b>`:''):esc0(why);
     $('#bRevive').style.display=GM.revived?'none':'block';
     $('#bDeadMap').textContent=GM.tower?'◀ Zpět':'🗺 Mapa';
     $('#oDead').classList.add('on');
@@ -524,7 +538,7 @@ function win(){
   let stars=1;
   if(GM.coinsGot>=Math.ceil(GM.coins.length*0.8))stars++;
   if(sec<=GM.par)stars++;
-  D.stars[L]=Math.max(D.stars[L]||0,stars);
+  const oldSt=D.stars[L]||0;D.stars[L]=Math.max(oldSt,stars);mis('lv',1);if(stars>oldSt)mis('stars',stars-oldSt);
   D.unl=Math.max(D.unl,Math.min(100,L+1));
   const reward=GM.coinsGot+10+L*2;GM.reward=reward;
   D.coins+=reward;D.sinceInter++;
@@ -608,11 +622,11 @@ function step(){
     if(e.k==='walk'&&!e.dead){e.x+=e.vx;if(e.x<e.min||e.x>e.max){e.vx=-e.vx;e.x=clamp(e.x,e.min,e.max)}}
     if(e.k==='fly'&&!e.dead){e.y=e.y0+Math.sin(G.t*0.04+e.ph)*T*0.9}
     if((e.k==='walk'||e.k==='fly')&&!e.dead&&overlap(pr,e)){
-      if(P.vy>0&&pb<=e.y+8){e.dead=true;P.vy=-8.5;SFX.stomp();burst(e.x+12,e.y+10,'#b06bff',12);G.coinsGot++;flash('+1 🪙')}
+      if(P.vy>0&&pb<=e.y+8){e.dead=true;P.vy=-8.5;SFX.stomp();burst(e.x+12,e.y+10,'#b06bff',12);G.coinsGot++;mis('stomp',1);flash('+1 🪙')}
       else hurt();
     }
     if(e.k==='key'&&!e.got&&Math.hypot(P.x+10-e.x,P.y+14-e.y)<24){e.got=true;G.keysGot++;SFX.key();burst(e.x,e.y,'#ffd43b',12);flash(`🔑 ${G.keysGot}/${G.keysNeed}`+(G.keysGot>=G.keysNeed?' – dveře jsou odemčené!':''))}
-    if(e.k==='chest'&&!e.open&&overlap(pr,e)){e.open=true;G.chestItem=makeItem(G.L,st.luck);SFX.chest();burst(e.x+12,e.y,RARC[G.chestItem.r],20);flash(`📦 ${G.chestItem.ic} ${G.chestItem.n} (${RAR[G.chestItem.r]})`)}
+    if(e.k==='chest'&&!e.open&&overlap(pr,e)){e.open=true;mis('chest',1);G.chestItem=makeItem(G.L,st.luck);SFX.chest();burst(e.x+12,e.y,RARC[G.chestItem.r],20);flash(`📦 ${G.chestItem.ic} ${G.chestItem.n} (${RAR[G.chestItem.r]})`)}
     if(e.k==='cp'&&!e.on&&P.x>e.x-10){e.on=true;G.cp={x:e.x,y:e.y-28};SFX.key();flash('🚩 Checkpoint');if(P.hp<P.maxhp)P.hp++}
     if(e.k==='goal'&&overlap(pr,{x:e.x+8,y:e.y-e.h,w:e.w-16,h:e.h})){
       const locked=(G.keysNeed&&G.keysGot<G.keysNeed)||(G.coinsNeed&&G.coinsGot<G.coinsNeed);
@@ -624,7 +638,7 @@ function step(){
   const pcx=P.x+10,pcy=P.y+14,mag=st.mag;
   for(const c of G.coins){if(c.got)continue;const dx=pcx-c.x,dy=pcy-c.y,dd=Math.hypot(dx,dy);
     if(mag&&dd<mag+20&&dd>1){c.x+=dx/dd*6;c.y+=dy/dd*6}
-    if(dd<20){c.got=true;G.coinsGot++;SFX.coin()}}
+    if(dd<20){c.got=true;G.coinsGot++;mis('coin',1);SFX.coin()}}
   for(const p of G.parts){p.x+=p.vx;p.y+=p.vy;p.vy+=0.2;p.l--}
   G.parts=G.parts.filter(p=>p.l>0);
   if(G.msgT>0)G.msgT--;
@@ -800,14 +814,15 @@ function startTower(){
   showScreen(null);$('#toast').style.display='none';
   $('#hudbtn').style.display='block';$('#touch').style.display='block';
   document.querySelectorAll('.tb').forEach(e=>e.style.display=isTouch?'flex':'none');
+  if(NET.on)mis('online',1);
   flash(NET.on?(NET.room==='VEREJNA'?'🌍 Veřejná místnost – kdo vyskočí výš?':`🔑 Místnost ${NET.room} – pošli kód kamarádům`):'Skákej nahoru! Zespodu stoupá temnota…');
 }
 function resizeTower(){SC=Math.min(cv.width/(SW+T),cv.height/(13*T));VW=cv.width/SC;VH=cv.height/SC}
 function towerReward(){
   const G=GM,dm=Math.max(0,Math.floor(G.maxM)-G.paidM),dc=G.coinsGot-G.paidC;
   const r=dc+Math.floor(dm/5);G.paidM+=dm;G.paidC=G.coinsGot;D.coins+=r;
-  const best=D.bestTower||0;D.bestTower=Math.max(best,Math.floor(G.maxM));save();
-  return{r,rec:Math.floor(G.maxM)>best&&Math.floor(G.maxM)>0};
+  const best=D.bestTower||0,mm=Math.floor(G.maxM);D.bestTower=Math.max(best,mm);save();mis('tower',mm,true);postScore(mm);
+  return{r,rec:mm>best&&mm>0,miss:best>0&&mm<best&&best-mm<=40?best-mm:0};
 }
 function reviveTower(){
   const G=GM,P=G.P;let best=null;
@@ -855,10 +870,10 @@ function stepT(){
   const pr={x:P.x,y:P.y,w:P.w,h:P.h};
   for(const e of G.ens){if(e.dead)continue;
     e.x+=e.vx;if(e.x<0||e.x>SW-e.w)e.vx=-e.vx;e.y=e.y0+Math.sin(G.t*0.05+e.ph)*14;
-    if(overlap(pr,e)){if(P.vy>0&&pb<=e.y+8){e.dead=true;P.vy=-9;SFX.stomp();burst(e.x+12,e.y+10,'#e8435a',12);G.coinsGot++}else hurt()}}
+    if(overlap(pr,e)){if(P.vy>0&&pb<=e.y+8){e.dead=true;P.vy=-9;SFX.stomp();burst(e.x+12,e.y+10,'#e8435a',12);G.coinsGot++;mis('stomp',1)}else hurt()}}
   const pcx=P.x+10,pcy=P.y+14,mag=st.mag;
   for(const c of G.coins){if(c.got)continue;const dx=pcx-c.x,dy=pcy-c.y,dd=Math.hypot(dx,dy);
-    if(mag&&dd<mag+20&&dd>1){c.x+=dx/dd*6;c.y+=dy/dd*6}if(dd<20){c.got=true;G.coinsGot++;SFX.coin()}}
+    if(mag&&dd<mag+20&&dd>1){c.x+=dx/dd*6;c.y+=dy/dd*6}if(dd<20){c.got=true;G.coinsGot++;mis('coin',1);SFX.coin()}}
   const ty=P.y-VH*0.45;if(ty<G.camY)G.camY+=(ty-G.camY)*0.15;
   const sp=0.35+Math.min(1.4,G.maxM*0.006);
   if(G.t>180)G.voidY-=sp;
@@ -1002,30 +1017,14 @@ tl.addEventListener('pointermove',e=>{if(PTR.has(e.pointerId)){PTR.set(e.pointer
 ['pointerup','pointercancel','pointerleave'].forEach(n=>tl.addEventListener(n,e=>{PTR.delete(e.pointerId);recompute()}));
 function releaseAll(){PTR.clear();for(const k in KEYS)KEYS[k]=false;recompute()}
 
-/* ---------- REKLAMY (simulace – místo pro SDK) ---------- */
+/* ---------- REKLAMY – napojení na společný modul ads.js ---------- */
 let adOpen=false;
-const AD_TEXTS=['Tady bude tvoje reklama','Super hra! Stáhni teď','Testovací reklama 📺','Bartechxx Studio představuje…'];
+if(window.BXAds)BXAds.onBusy(b=>{adOpen=b;if(b)releaseAll()});
 const Ads={
-  show(kind,cb){
-    if(kind==='int'&&D.noAds){cb&&cb(false);return}
-    adOpen=true;releaseAll();
-    const box=$('#ad'),btn=$('#adClose');
-    $('#adArt').textContent=AD_TEXTS[Math.floor(Math.random()*AD_TEXTS.length)];
-    let left=AD_CFG.rewardSec;btn.disabled=true;btn.style.opacity=0.5;
-    const tick=()=>{$('#adTxt').textContent=left>0?(kind==='rew'?`Odměna za ${left} s…`:`Přeskočit za ${left} s…`):(kind==='rew'?'Odměna připravena ✓':'Můžeš zavřít');};
-    tick();box.classList.add('on');
-    const iv=setInterval(()=>{left--;tick();if(left<=0){clearInterval(iv);btn.disabled=false;btn.style.opacity=1}},1000);
-    btn.onclick=()=>{if(btn.disabled)return;box.classList.remove('on');adOpen=false;
-      if(kind==='rew')D.lastRew=Date.now();else D.lastInter=Date.now();save();cb&&cb(true)};
-  },
-  rewarded(cb){this.show('rew',ok=>ok&&cb())},
-  // vnucená reklama: jen mezi levely, max. po 3 levelech, ne častěji než 150 s, ne hned po dobrovolné
-  maybeInterstitial(L,cb){
-    const now=Date.now();
-    if(D.noAds||L<AD_CFG.interFromLevel||D.sinceInter<AD_CFG.interEvery||now-D.lastInter<AD_CFG.interMinGapS*1000||now-D.lastRew<AD_CFG.afterRewardedS*1000){cb();return}
-    D.sinceInter=0;save();this.show('int',()=>cb());
-  },
-  banner(on){$('#banner').classList.toggle('on',!!(on&&AD_CFG.bannerInMenus&&!D.noAds))}
+  rewarded(cb,name){if(!window.BXAds){cb();return}BXAds.rewarded(name||'reward',cb,m=>toast(m))},
+  // vnucená reklama: jen mezi koly, ne v prvních levelech, frekvenci hlídá ads.js
+  maybeInterstitial(L,cb){if(!window.BXAds||L<AD_CFG.interFromLevel){cb();return}BXAds.maybeInterstitial('next',cb)},
+  banner(on){if(window.BXAds)BXAds.banner($('#banner'),on&&AD_CFG.bannerInMenus);else $('#banner').classList.remove('on')}
 };
 
 /* ---------- OBRAZOVKY ---------- */
@@ -1035,8 +1034,8 @@ function showScreen(id){
   Ads.banner(!!id);
   if(id)endGame();
   if(id&&id!=='sTower'&&id!=='sCreate')netClose();
-  if(id==='sTower'){$('#twBest').textContent=`🏆 ${D.bestTower||0} m`;$('#twNet').textContent=''}
-  if(id==='sTitle'){$('#tName').textContent=D.look?(D.name||'Hráč'):'';$('#bSnd').textContent=D.snd?'🔊 Zvuk':'🔇 Zvuk'}
+  if(id==='sTower'){$('#twBest').textContent=`🏆 ${D.bestTower||0} m`;$('#twNet').textContent='';loadTop()}
+  if(id==='sTitle'){buildMis();if(D.look&&D.daily!==today())setTimeout(openDaily,350);$('#tName').textContent=D.look?(D.name||'Hráč'):'';$('#bSnd').textContent=D.snd?'🔊 Zvuk':'🔇 Zvuk'}
   if(id==='sMap')buildMap();
   if(id==='sInv')buildInv();
   if(id==='sShop')buildShop();
@@ -1115,14 +1114,14 @@ $('#bItClose').onclick=()=>$('#oItem').classList.remove('on');
 
 /* obchod */
 const FREE_CD=4*3600*1000;
-function today(){return new Date().toISOString().slice(0,10)}
+function today(o){const d=new Date();if(o)d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function buildShop(){
   $('#sCoins').textContent=coinTxt();
   const left=D.lastFree+FREE_CD-Date.now();
   $('#bFree').innerHTML=left>0?`🎁 Truhla zdarma<small>znovu za ${Math.ceil(left/60000)} min</small>`:'🎁 Truhla zdarma<small>za zhlédnutí reklamy</small>';
   $('#bFree').style.opacity=left>0?0.5:1;
   $('#bDaily').style.opacity=D.daily===today()?0.5:1;
-  $('#bDaily').innerHTML=D.daily===today()?'📅 Denní odměna<small>vyzvednuto, přijď zítra</small>':'📅 Denní odměna<small>100 mincí každý den</small>';
+  $('#bDaily').innerHTML=D.daily===today()?'📅 Denní odměna<small>vyzvednuto, přijď zítra</small>':`📅 Denní odměna<small>${D.streak||0}. den v řadě – čím déle, tím víc</small>`;
 }
 function giveChest(min,src){
   if(D.inv.length>=60){toast('Batoh je plný – něco prodej');return false}
@@ -1134,7 +1133,7 @@ function giveChest(min,src){
 }
 $('#bFree').onclick=()=>{if(D.lastFree+FREE_CD>Date.now()){toast('Truhla zdarma ještě není připravená');return}
   Ads.rewarded(()=>{D.lastFree=Date.now();giveChest(0,'Truhla zdarma');buildShop()})};
-$('#bDaily').onclick=()=>{if(D.daily===today()){toast('Dnes už vyzvednuto');return}D.daily=today();D.coins+=100;save();SFX.coin();toast('+100 🪙');buildShop()};
+$('#bDaily').onclick=()=>{if(D.daily===today()){toast('Dnes už vyzvednuto, přijď zítra');return}openDaily()};
 $('#bChest1').onclick=()=>{if(D.coins<150){toast('Nemáš dost mincí');return}if(D.inv.length>=60){toast('Batoh je plný');return}D.coins-=150;giveChest(0,'Truhla');buildShop()};
 $('#bChest2').onclick=()=>{if(D.coins<600){toast('Nemáš dost mincí');return}if(D.inv.length>=60){toast('Batoh je plný');return}D.coins-=600;giveChest(1,'Velká truhla');buildShop()};
 $('#bNoAds').onclick=()=>toast('Platby zatím nejsou zapojené – přijde v další verzi');
@@ -1152,6 +1151,71 @@ $('#bRevive').onclick=()=>{Ads.rewarded(()=>{if(!GM)return;GM.revived=true;const
 $('#bRetry').onclick=()=>{$('#oDead').classList.remove('on');if(GM.tower){D.sinceInter++;save();Ads.maybeInterstitial(D.unl,()=>startTower());return}const L=GM.L;startLevel(L)};
 $('#bDeadMap').onclick=()=>showScreen(GM&&GM.tower?'sTower':'sMap');
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+
+/* ---------- DENNÍ SÉRIE ---------- */
+const DAYRW=[50,80,120,160,220,300,400];
+function openDaily(){
+  if(!D.look||D.daily===today()||document.querySelector('.ov.on'))return;
+  const n=D.daily===today(-1)?(D.streak||0)%7+1:1;D._dn=n;
+  $('#dyInfo').innerHTML=n>1?`${n}. den v řadě! 🔥 Nevynechej ani den.`:'Vracej se každý den – odměna roste.';
+  $('#dyDays').innerHTML=DAYRW.map((r,i)=>`<div class="${i+1===n?'on':i+1<n?'ok':''}">D${i+1}<b>${i===6?'📦':r}</b></div>`).join('');
+  $('#oDaily').classList.add('on');
+}
+function claimDaily(mult){
+  const n=D._dn||1,rw=DAYRW[n-1]*mult;
+  D.streak=n;D.daily=today();D.coins+=rw;save();SFX.coin();
+  $('#oDaily').classList.remove('on');
+  if(n===7){giveChest(2,'Truhla za týden v řadě')}else toast(`+${rw} 🪙`+(mult>1?' (2×)':''));
+  if(document.querySelector('#sShop.on'))buildShop();
+}
+$('#bDy1').onclick=()=>claimDaily(1);
+$('#bDy2').onclick=()=>Ads.rewarded(()=>claimDaily(2),'daily_double');
+
+/* ---------- DENNÍ ÚKOLY ---------- */
+const MIS={
+  lv:{t:'Dokonči 3 levely',g:3,rw:80},coin:{t:'Seber 150 mincí',g:150,rw:100},stomp:{t:'Zašlápni 8 nepřátel',g:8,rw:90},
+  tower:{t:'Vyskoč do 75 m v režimu Do temna',g:75,rw:120,max:1},stars:{t:'Získej 6 nových hvězd',g:6,rw:100},
+  chest:{t:'Otevři 2 truhly v levelech',g:2,rw:80},online:{t:'Zahraj si Do temna online',g:1,rw:120}};
+function misDay(){
+  const d=today();if(D.mis&&D.mis.day===d)return D.mis;
+  const keys=Object.keys(MIS),h=[...d].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),pick3=[];
+  for(let i=0;pick3.length<3;i++){const k=keys[(h+i*5)%keys.length];if(!pick3.includes(k))pick3.push(k)}
+  D.mis={day:d,l:pick3.map(k=>({k,p:0,c:0}))};save();return D.mis;
+}
+function mis(k,v,isMax){
+  const M=misDay();let ch=false;
+  for(const m of M.l){if(m.k!==k||m.c)continue;const def=MIS[k],was=m.p>=def.g;
+    m.p=isMax?Math.max(m.p,v):m.p+v;ch=true;
+    if(!was&&m.p>=def.g){if(GM)flash('✅ Úkol splněn: '+def.t);else toast('✅ Úkol splněn!')}}
+  if(ch)save();
+}
+function buildMis(){
+  const M=misDay();
+  $('#misList').innerHTML=M.l.map((m,i)=>{const d=MIS[m.k],p=Math.min(m.p,d.g),done=p>=d.g;
+    return `<div class="mis"><div style="flex:1"><div style="font-weight:700;font-size:14px">${d.t}</div><div style="font-size:12px;opacity:.7">${p}/${d.g} · odměna ${d.rw} 🪙</div><div class="bar"><i style="width:${p/d.g*100}%"></i></div></div>${m.c?'<span>✔️</span>':done?`<button class="btn y" data-m="${i}">Vzít</button>`:''}</div>`}).join('');
+  $('#misList').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=M.l[+b.dataset.m];if(m.c)return;m.c=1;D.coins+=MIS[m.k].rw;save();SFX.coin();toast(`+${MIS[m.k].rw} 🪙`);buildMis()});
+}
+
+/* ---------- ŽEBŘÍČEK „DO TEMNA“ ---------- */
+const API=location.protocol==='file:'?null:(/onrender\.com$|^localhost$|^127\./.test(location.hostname)?'':'https://pocket-life-ktew.onrender.com');
+function postScore(h){
+  if(API===null||!h||h<(D.postedBest||0)||!D.name)return;
+  fetch(API+'/api/jscore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({n:D.name,h})}).then(r=>{if(r.ok){D.postedBest=h;save()}}).catch(()=>{});
+}
+function loadTop(){
+  const el=$('#twTop');if(API===null){el.textContent='Žebříček je dostupný na webu hry.';return}
+  fetch(API+'/api/jtop',{cache:'no-store'}).then(r=>r.json()).then(list=>{
+    if(!Array.isArray(list)||!list.length){el.textContent='Zatím nikdo – buď první!';return}
+    el.innerHTML='';list.slice(0,10).forEach((p,i)=>{const d=document.createElement('div');if(p.n===D.name)d.className='me';
+      const a=document.createElement('span');a.textContent=`${i+1}. ${p.n}`;const b=document.createElement('span');b.textContent=`${p.h} m`;d.append(a,b);el.appendChild(d)});
+  }).catch(()=>{el.textContent='Žebříček se nepodařilo načíst.'});
+}
+
+/* ---------- INSTALACE NA PLOCHU (PWA) ---------- */
+let instEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#bInstall').style.display='block'});
+$('#bInstall').onclick=()=>{if(!instEv)return;instEv.prompt();instEv.userChoice.finally(()=>{instEv=null;$('#bInstall').style.display='none'})};
+if('serviceWorker' in navigator&&location.protocol==='https:'&&/onrender\.com$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 showScreen('sTitle');
 {const h=location.hash.match(/^#room-([A-Za-z0-9]{1,8})$/);if(h){$('#iRoom').value=h[1].toUpperCase();showScreen('sTower');$('#twNet').textContent='Pozvánka do místnosti '+h[1].toUpperCase()+' – klikni na Připojit.'}}
