@@ -492,6 +492,10 @@ function create(canvas,opt){
 
   // ---- lampy (plaza + chodník) ----
   var poleM=new THREE.MeshLambertMaterial({color:0x22232b}),haloTex=glowTex(255,214,140),poolTex=glowTex(255,200,120);
+  var streakTex=(function(){var c=mk(32,256),g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'rgba(255,205,140,0)');gr.addColorStop(.15,'rgba(255,205,140,.9)');gr.addColorStop(.45,'rgba(255,190,120,.45)');gr.addColorStop(1,'rgba(255,180,110,0)');
+    g.fillStyle=gr;g.fillRect(0,0,32,256);var gx=g.getImageData(0,0,32,256),d=gx.data;for(var y=0;y<256;y++)for(var x=0;x<32;x++){var k=1-Math.abs(x-15.5)/16;d[(y*32+x)*4+3]*=k*k*(.75+Math.random()*.25)}g.putImageData(gx,0,0);return tex(c)})();
+  var streakM=new THREE.MeshBasicMaterial({map:streakTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}),streakG=new THREE.PlaneGeometry(1.1,10);streakG.rotateX(-Math.PI/2);streakG.translate(0,0,5.4);
+  var beamM=new THREE.MeshBasicMaterial({map:glowTex(255,240,210),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}),beamG=new THREE.PlaneGeometry(3.4,11);beamG.rotateX(-Math.PI/2);
   var lampObjs=[],lampT=0,fc2=0,shOpt=0;
   function lamp(x,z){
     var po=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,5.2,6),poleM);po.position.set(x,2.6,z);po.castShadow=!MOB;po.userData.merge=1;scene.add(po);
@@ -499,7 +503,8 @@ function create(canvas,opt){
     var bu=new THREE.Mesh(new THREE.SphereGeometry(.35,10,8),bm);bu.position.set(x,5.3,z);bu.userData.merge=1;scene.add(bu);
     var hs=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));hs.position.set(x,5.3,z);hs.scale.set(5.5,5.5,1);scene.add(hs);halos.push(hs);
     var pm=new THREE.MeshBasicMaterial({map:poolTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0});
-    var pl=new THREE.Mesh(new THREE.PlaneGeometry(13,13),pm);pl.rotation.x=-Math.PI/2;pl.position.set(x,.11,z);scene.add(pl);poolMats.push(pm);lampObjs.push({x:x,z:z,hs:hs,pl:pl,bu:bu});
+    var pl=new THREE.Mesh(new THREE.PlaneGeometry(13,13),pm);pl.rotation.x=-Math.PI/2;pl.position.set(x,.11,z);scene.add(pl);poolMats.push(pm);
+    var rs2=new THREE.Mesh(streakG,streakM);rs2.position.set(x,.125,z);rs2.visible=false;scene.add(rs2);lampObjs.push({x:x,z:z,hs:hs,pl:pl,bu:bu,rs:rs2});
   }
   for(var l=0;l<12;l++){var la=l/12*Math.PI*2+.1;lamp(Math.sin(la)*18.6,-Math.cos(la)*18.6)}
   for(var l2=0;l2<22;l2++){var la2=l2/22*Math.PI*2+.2+Math.PI/22;lamp(Math.sin(la2)*(RROAD1+.9),-Math.cos(la2)*(RROAD1+.9))}
@@ -698,7 +703,7 @@ function create(canvas,opt){
   // provoz na okruzích
   [[74,0],[78,1],[107,0],[111,1],[140,0],[144,1]].forEach(function(q,qi){
     var ln={r:q[0],sp:5.2/q[0],ph:rnd()*6,v:[],hold:1,k:24/q[0]},n=qi<2?6:qi<4?8:(MOB?5:8);
-    for(var i=0;i<n;i++){var cc2=car(carCols[(i+qi*2)%carCols.length],i%3===0?4.6:4.2);scene.add(cc2);ln.v.push({m:cc2,off:i/n*Math.PI*2+rnd()*.2})}
+    for(var i=0;i<n;i++){var cc2=car(carCols[(i+qi*2)%carCols.length],i%3===0?4.6:4.2),bm2=new THREE.Mesh(beamG,beamM);bm2.position.set(0,.13,(i%3===0?4.6:4.2)/2+5.6);cc2.add(bm2);scene.add(cc2);ln.v.push({m:cc2,off:i/n*Math.PI*2+rnd()*.2})}
     lanes.push(ln);
   });
   // zaparkovaná auta na třídách
@@ -910,13 +915,17 @@ function create(canvas,opt){
     for(var i=0;i<pos.count;i++){var y=pos.getY(i)/300,t=clamp(y*1.6,0,1);tmpC.copy(skyHor).lerp(skyTop,t);if(y<0)tmpC.copy(skyHor).multiplyScalar(.6);skyCol[i*3]=tmpC.r;skyCol[i*3+1]=tmpC.g;skyCol[i*3+2]=tmpC.b}
     skyGeo.attributes.color.needsUpdate=true;
     scene.fog.color.copy(skyHor).multiplyScalar(.92);scene.background.copy(skyHor);
-    setEnv(f,rainy);try{roadM.roughness=rainy?.32:.78;cobM.roughness=rainy?.45:.88}catch(e){}scene.fog.near=mix(28,10,oc);scene.fog.far=mix(270,rainy?90:snowy?75:210,oc?1:0)||270;
+    setEnv(f,rainy);try{roadM.roughness=rainy?.28:mix(.78,.42,n);cobM.roughness=rainy?.4:mix(.88,.6,n);roadM.metalness=mix(0,.18,n);renderer.toneMappingExposure=1.08+n*.14}catch(e){}scene.fog.near=mix(28,10,oc);scene.fog.far=mix(270,rainy?90:snowy?75:210,oc?1:0)||270;
     if(!oc)scene.fog.far=mix(170,290,f);
     // neon noir: fialová mlha, sytost, kontrast, vinětace
-    scene.fog.color.lerp(NOIR,n*.55);scene.background.lerp(NOIR,n*.55);scene.fog.far=mix(scene.fog.far,115,n*.7);scene.fog.near=mix(scene.fog.near,12,n*.6);
-    var gs=gradeOff||lowQ?'':'saturate('+(1.15+n*.5).toFixed(2)+') contrast('+(1.06+n*.17).toFixed(2)+') hue-rotate('+(-n*8).toFixed(1)+'deg)';
+    // realistická noc: teplé světelné znečištění nad městem, jen lehký nádech noir
+    var LP=new THREE.Color(0x3a2c2a);skyHor.lerp(LP,n*.45*(1-oc*.5));
+    for(var i2=0;i2<pos.count;i2++){var y2=pos.getY(i2)/300,t2=clamp(y2*1.6,0,1);tmpC.copy(skyHor).lerp(skyTop,t2);if(y2<0)tmpC.copy(skyHor).multiplyScalar(.6);skyCol[i2*3]=tmpC.r;skyCol[i2*3+1]=tmpC.g;skyCol[i2*3+2]=tmpC.b}
+    skyGeo.attributes.color.needsUpdate=true;scene.fog.color.copy(skyHor).multiplyScalar(.85);scene.background.copy(skyHor);
+    scene.fog.color.lerp(NOIR,n*.2);scene.background.lerp(NOIR,n*.15);scene.fog.far=mix(scene.fog.far,165,n*.6);scene.fog.near=mix(scene.fog.near,18,n*.5);
+    var gs=gradeOff||lowQ?'':'saturate('+(1.06+n*.16).toFixed(2)+') contrast('+(1.04+n*.12).toFixed(2)+')';
     if(gs!==gradeStr){gradeStr=gs;canvas.style.filter=gs}
-    vg.style.opacity=(.55+n*.45).toFixed(2);
+    vg.style.opacity=(.3+n*.35).toFixed(2);
     hemi.color.set(f>.3?0xbcd4ff:0x6f86d8);hemi.groundColor.set(f>.3?0x4a4a44:0x14141c);
     hemi.intensity=mix(.55,.95,f)*(1-oc*.25);
     var sdir=new THREE.Vector3(Math.cos(ang),Math.sin(ang),-.3).normalize();
@@ -936,7 +945,8 @@ function create(canvas,opt){
     bulbMats.forEach(function(m){m.color.setHex(n>.3||oc>.5?0xffe0a0:0x3a3a40)});
     var lampOn=clamp(n*1.2+oc*.35,0,1);
     halos.forEach(function(h){h.material.opacity=lampOn*.8});
-    poolMats.forEach(function(m){m.opacity=lampOn*(rainy?.55:.35)});
+    poolMats.forEach(function(m){m.opacity=lampOn*(rainy?.62:.45)});
+    streakM.opacity=lampOn*(rainy?.75:.28);beamM.opacity=clamp(n*1.3+oc*.3,0,1)*(rainy?.5:.38);
     plights.forEach(function(p){p.intensity=lampOn*1.4});
     phone.intensity=n*.55;
     bwi.material.opacity=n>.3?.9:0;
@@ -1200,7 +1210,7 @@ function create(canvas,opt){
   function enterCar(c){
     if(D||!c)return;D={c:c,v:0,h:c.m.rotation.y,look:0,tx:null,tz:null,pend:null};
     c.col.off=true;P.x=c.m.position.x;P.z=c.m.position.z;P.tx=P.tz=null;P.pending=null;P.pn=P.pcar=null;P.pitch=0;
-    dashG.visible=true;headSpot.visible=true;engineStart();engineSet(0);
+    dashG.visible=false;headSpot.visible=true;engineStart();engineSet(0);
     walkers.forEach(function(n){if(n.talking)n.talking=false});
   }
   function exitCar(){
@@ -1493,27 +1503,34 @@ function create(canvas,opt){
     (function(){var q=(SB*2)/sunL.shadow.mapSize.x*2,sx=Math.round(P.x/q)*q,sz=Math.round(P.z/q)*q;sunL.target.position.set(sx,0,sz);sunL.position.copy(sunDir).multiplyScalar(110).add(sunL.target.position)})();
     var moving=false,arriveKey=null;
     if(D){
-      P.vx=P.vz=0;cam.rotation.z=0;var fvd=(W/H<1?88:72)+Math.min(12,Math.abs(D.v)*.7);if(Math.abs(cam.fov-fvd)>.2){cam.fov+=(fvd-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix()}
+      P.vx=P.vz=0;cam.rotation.z=0;var fvd=(W/H<1?78:62)+Math.min(10,Math.abs(D.v)*.4);if(Math.abs(cam.fov-fvd)>.2){cam.fov+=(fvd-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix()}
       var cr=D.c,fwd=keys['w']||keys['arrowup'],bk=keys['s']||keys['arrowdown'],lf=keys['a']||keys['arrowleft'],rt=keys['d']||keys['arrowright'],vt=0,steer=0;
       var smg=Math.hypot(stick.x,stick.y);
-      if(fwd||bk||lf||rt){D.tx=null;D.pend=null;if(fwd)vt=15;if(bk)vt=-5;if(lf)steer+=1;if(rt)steer-=1}
-      else if(smg>.15){D.tx=null;D.pend=null;vt=stick.y<0?-stick.y*17:-stick.y*6;steer=clamp(-stick.x*1.2,-1,1)}
+      var gas=fwd||stick.y<-.15,brk=bk||stick.y>.15;
+      if(fwd||bk||lf||rt||smg>.15){D.tx=null;D.pend=null;steer=(lf?1:0)-(rt?1:0)-(smg>.15?stick.x:0);steer=clamp(steer,-1,1);
+        if(gas)vt=22;else if(brk)vt=D.v>1?0:-7;else vt=D.v*.6;D.brk=brk&&D.v>1}
       else if(D.tx!==null){
         var ddx=D.tx-P.x,ddz=D.tz-P.z,ddd=Math.hypot(ddx,ddz);
         if(ddd<(D.pend?6:3.5)){D.tx=null;if(D.pend){arriveKey=D.pend;D.pend=null}}
         else{var wh=Math.atan2(ddx,ddz),df=wh-D.h;df=Math.atan2(Math.sin(df),Math.cos(df));steer=clamp(df*2.2,-1,1);vt=Math.abs(df)>1.3?3.5:(Math.abs(df)>.5?8:14);vt=Math.min(vt,ddd*1.2+1.5)}
       }
-      D.v+=(vt-D.v)*Math.min(1,dt*(vt===0?2.6:1.5));
-      D.h+=steer*1.55*dt*clamp(Math.abs(D.v)/4,0,1)*(D.v<0?-1:1);
+      var acc=D.brk?16:(vt>D.v?(D.v<8?7:4.5):5);D.v+=clamp(vt-D.v,-acc*dt,acc*dt);D.brk=false;
+      D.st=(D.st||0)+(steer-(D.st||0))*Math.min(1,dt*7);
+      var sf=Math.max(clamp(Math.abs(D.v)/3,0,1),(gas||brk)?.5:0),sd=D.v<-.3||(Math.abs(D.v)<=.3&&brk&&!gas)?-1:1;D.h+=D.st*2.3/(1+Math.abs(D.v)/18)*dt*sf*sd;
       P.x+=Math.sin(D.h)*D.v*dt;P.z+=Math.cos(D.h)*D.v*dt;
-      var cx0=P.x,cz0=P.z;collide(1.5);if(Math.hypot(P.x-cx0,P.z-cz0)>.03){D.v*=.55}
+      var cx0=P.x,cz0=P.z;collide(1.5);var corr=Math.hypot(P.x-cx0,P.z-cz0),stp=Math.abs(D.v)*dt+1e-4;if(corr>.01){var bump=clamp(corr/stp,0,1);D.v*=1-bump*.7;if(bump>.6&&Math.abs(D.v)>6&&opt.onEvent)opt.onEvent('crash',null)}
       // přejetí chodce
       if(Math.abs(D.v)>3.2)walkers.forEach(function(n){if(!n.alive||!n.present)return;var g=n.rig.root.position;if(Math.hypot(g.x-P.x,g.z-P.z)<1.8){killNpc(n);if(opt.onRunOver)opt.onRunOver(n)}});
       cr.m.position.set(P.x,0,P.z);cr.m.rotation.y=D.h;
       if(!down)D.look*=Math.max(0,1-dt*1.6);
       var cs=Math.sin(D.h),cc=Math.cos(D.h);
-      cam.position.set(P.x+cc*.42+cs*.18,1.2+Math.sin(P.bob)*0.004,P.z-cs*.42+cc*.18);
-      cam.rotation.order='YXZ';cam.rotation.y=D.h+D.look;cam.rotation.x=-P.pitch;P.yaw=D.h;
+      // kamera za autem (třetí osoba), plynule dotahuje směr jízdy
+      var cyT=D.h+D.look;if(D.cy===undefined)D.cy=cyT;var dcy=Math.atan2(Math.sin(cyT-D.cy),Math.cos(cyT-D.cy));D.cy+=dcy*Math.min(1,dt*3.2);
+      var cdist=6.8+Math.min(2.2,Math.abs(D.v)*.08),chgt=2.7-P.pitch*2.5;
+      var tcx=P.x-Math.sin(D.cy)*cdist,tcz=P.z-Math.cos(D.cy)*cdist;
+      for(var cq=1;cq<=6;cq++){var qx=P.x+(tcx-P.x)*cq/6,qz=P.z+(tcz-P.z)*cq/6;if(blocked(qx,qz,.3)){var kq=(cq-1)/6;tcx=P.x+(tcx-P.x)*Math.max(.35,kq);tcz=P.z+(tcz-P.z)*Math.max(.35,kq);break}}
+      if(!D.cp)D.cp=new THREE.Vector3(tcx,chgt,tcz);D.cp.lerp(new THREE.Vector3(tcx,chgt,tcz),Math.min(1,dt*6));
+      cam.position.copy(D.cp);cam.lookAt(P.x+Math.sin(D.cy)*3,1.1,P.z+Math.cos(D.cy)*3);P.yaw=D.h;
       headSpot.position.set(P.x+cs*2.2,1,P.z+cc*2.2);headSpot.target.position.set(P.x+cs*20,.2,P.z+cc*20);headSpot.intensity=(hour<6||hour>=19||wx==='storm'||wx==='rain')?1.7:0;
       engineSet(D.v);
       if(arriveKey){var ak=arriveKey;exitCar();if(opt.onArrive)opt.onArrive(ak)}
@@ -1521,8 +1538,9 @@ function create(canvas,opt){
     var mvx=0,mvz=0,wsp=keys['shift']?9.5:6.2,tvx=0,tvz=0;
     if(keys['w']||keys['arrowup'])mvz-=1;if(keys['s']||keys['arrowdown'])mvz+=1;
     if(keys['a'])mvx-=1;if(keys['d'])mvx+=1;
-    var smv=Math.hypot(stick.x,stick.y);if(smv>.15){mvz=stick.y;if(Math.abs(stick.y)<.25&&Math.abs(stick.x)>.3)mvz=0;wsp=smv>.94?9.5:6.2*Math.min(1,smv*1.15)}
-    var yawIn=(keys['q']?1:0)-(keys['e']?1:0)-(smv>.15?stick.x*1.15:0);P.yvel=(P.yvel||0)+((yawIn*1.9)-(P.yvel||0))*Math.min(1,dt*10);P.yaw+=P.yvel*dt;
+    if(keys['arrowleft'])stick.kx=-1;else if(keys['arrowright'])stick.kx=1;else stick.kx=0;
+    var smv=Math.hypot(stick.x,stick.y);if(smv>.15){mvz=stick.y;if(Math.abs(stick.y)<.25&&Math.abs(stick.x)>.3)mvz=0;var sy=Math.abs(stick.y);wsp=sy>.94?9.5:6.2*Math.min(1,sy*1.15)}
+    var yawIn=(keys['q']?1:0)-(keys['e']?1:0)-(smv>.15?stick.x*1.15:0)-stick.kx*1.15;P.yvel=(P.yvel||0)+((yawIn*1.9)-(P.yvel||0))*Math.min(1,dt*10);P.yaw+=P.yvel*dt;
     if(mvx||mvz){
       P.tx=null;P.pending=null;P.pn=P.pcar=null;P.wp=null;
       var ml=Math.hypot(mvx,mvz),s=Math.sin(P.yaw),c=Math.cos(P.yaw);mvx/=ml;mvz/=ml;if(smv>.15&&!(keys['w']||keys['s']||keys['a']||keys['d']||keys['arrowup']||keys['arrowdown'])){mvx*=Math.min(1,ml);mvz*=Math.min(1,ml)}
@@ -1679,7 +1697,8 @@ function create(canvas,opt){
     }else flash=0;
     if(flash>0){hemi.intensity+=flash*2.2;skyMat.color.setScalar(1+flash*1.6)}else if(skyMat.color.r!==1)skyMat.color.setScalar(1);
     if(wx==='storm'&&flash>0){}else{}
-    lampT-=dt;if(lampT<=0){lampT=.4;var hr=MOB?48:70,br=MOB?85:130;for(var li2=0;li2<lampObjs.length;li2++){var lo=lampObjs[li2],ld=Math.hypot(lo.x-P.x,lo.z-P.z);lo.hs.visible=ld<hr;lo.pl.visible=ld<hr*.8;lo.bu.visible=ld<br}}
+    lampT-=dt;if(lampT<=0){lampT=.4;var hr=MOB?48:70,br=MOB?85:130;for(var li2=0;li2<lampObjs.length;li2++){var lo=lampObjs[li2],ld=Math.hypot(lo.x-P.x,lo.z-P.z);lo.hs.visible=ld<hr;lo.pl.visible=ld<hr*.8;lo.bu.visible=ld<br;lo.rs.visible=ld<hr*.7&&streakM.opacity>.02}}
+    if(streakM.opacity>.02)for(var ls=0;ls<lampObjs.length;ls++){var lo2=lampObjs[ls];if(lo2.rs.visible)lo2.rs.rotation.y=Math.atan2(cam.position.x-lo2.x,cam.position.z-lo2.z)}
     if(MOB&&!shOpt){shOpt=1;scene.traverse(function(o){if(o.isMesh&&!o.isInstancedMesh&&!o.userData.keep)o.castShadow=false});
       var kp=function(g){g.traverse(function(m){if(m.isMesh)m.castShadow=true})};walkers.forEach(function(n){kp(n.rig.root)});lanes.forEach(function(ln){ln.v.forEach(function(v){kp(v.m)})});parked.forEach(function(c){kp(c.m)})}
     if(MOB){fc2++;if(fc2%2===1)renderer.shadowMap.needsUpdate=true}

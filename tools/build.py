@@ -20,8 +20,10 @@ CSS='''
 #v3ch{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border:2px solid #fff9;border-radius:50%;pointer-events:none;display:none;box-shadow:0 0 0 1px #0006}
 #v3ch:after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#ff5a4a;border-radius:50%}
 #v3ch.on{display:block}
-#v3joy{position:absolute;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(86px + env(safe-area-inset-bottom,0px));width:124px;height:124px;border-radius:50%;background:radial-gradient(#ffffff14,#ffffff08);border:2px solid #ffffff30;touch-action:none;z-index:1}
-#v3knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fbb52bcc;box-shadow:0 2px 10px #000a;pointer-events:none}
+#v3pad{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(104px + env(safe-area-inset-bottom,0px));width:168px;height:168px;display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);z-index:1;touch-action:none;user-select:none;-webkit-user-select:none}
+#v3pad button{pointer-events:auto;touch-action:none;border:2px solid #ffffff40;background:#10131fb8;color:#f2ead8;border-radius:14px;font:700 22px system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#v3pad button.on{background:#fbb52bd8;color:#1b1305;border-color:#fbb52b}
+#v3pad [data-d=u]{grid-column:2;grid-row:1}#v3pad [data-d=l]{grid-column:1;grid-row:2}#v3pad [data-d=r]{grid-column:3;grid-row:2}#v3pad [data-d=d]{grid-column:2;grid-row:3}
 #v3act{position:absolute;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:12px;z-index:1}
 #v3act button{pointer-events:auto;border-radius:50%;cursor:pointer;touch-action:manipulation}
 #v3wp{width:62px;height:62px;background:#10131fdd;color:#fff;border:2px solid #fbb52b;font:700 26px system-ui,sans-serif}
@@ -45,7 +47,7 @@ CSS='''
 #nhead small{display:block;color:#9aa3bd;font-size:12px}
 #ntxt{color:#e8e0cc;font-size:14px;margin:0 0 10px;line-height:1.4}
 '''
-MARK='''<div id="v3d" aria-label="3D město"><canvas id="v3cv"></canvas><div id="v3top"><div id="v3hud"></div><div id="v3r"><button id="v3pf" aria-label="Profil zločince">📁</button><button id="v3q" aria-label="Kvalita grafiky">⚙️ --</button><button id="v3x">✕ Zavřít 3D</button></div><div id="v3qp"></div></div><canvas id="v3mini" width="260" height="260"></canvas><div id="v3ch"></div><div id="v3joy" aria-label="Joystick"><div id="v3knob"></div></div><div id="v3act"><button id="v3fire" hidden aria-label="Útok">💥</button><button id="v3wp" aria-label="Zbraň">✋</button></div><div id="v3bot"><button id="v3out" hidden>🚪 Vystoupit</button><button id="v3go" hidden></button><div id="v3hint">Klepni na budovu nebo na minimapu a dojdeš tam. Tahem prstu se rozhlédneš.</div></div></div><div id="npcd"><div id="nhead"></div><p id="ntxt"></p><div id="nbtn"></div></div>
+MARK='''<div id="v3d" aria-label="3D město"><canvas id="v3cv"></canvas><div id="v3top"><div id="v3hud"></div><div id="v3r"><button id="v3pf" aria-label="Profil zločince">📁</button><button id="v3q" aria-label="Kvalita grafiky">⚙️ --</button><button id="v3x">✕ Zavřít 3D</button></div><div id="v3qp"></div></div><canvas id="v3mini" width="260" height="260"></canvas><div id="v3ch"></div><div id="v3pad" aria-label="Šipky pohybu"><button data-d="u" aria-label="Dopředu">▲</button><button data-d="l" aria-label="Doleva">◀</button><button data-d="r" aria-label="Doprava">▶</button><button data-d="d" aria-label="Dozadu">▼</button></div><div id="v3act"><button id="v3fire" hidden aria-label="Útok">💥</button><button id="v3wp" aria-label="Zbraň">✋</button></div><div id="v3bot"><button id="v3out" hidden>🚪 Vystoupit</button><button id="v3go" hidden></button><div id="v3hint">Klepni na budovu nebo na minimapu a dojdeš tam. Tahem prstu se rozhlédneš.</div></div></div><div id="npcd"><div id="nhead"></div><p id="ntxt"></p><div id="nbtn"></div></div>
 '''
 GLUE=open(os.path.join(ROOT,'src','glue3.js')).read()
 import subprocess,os,hashlib

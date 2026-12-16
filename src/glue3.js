@@ -175,7 +175,7 @@ function kill(n){
 }
 function carPrompt(c){
   var head='<i class="ic" style="background:#1f3a5a;font-size:26px">🚗</i><div><b>'+(c.own?'Tvoje auto':'Zaparkované auto')+'</b><small>'+(c.own?'čeká před domem':'bez majitele')+'</small></div>';
-  if(c.own)panel(head,'Nastoupit a řídit? Klepni na cíl a pojedeš tam, nebo použij WASD.',[['🚗 Nastoupit',function(){pn.classList.remove('on');dlgOpen=false;city.enterCar(c)}],['↩ Odejít',function(){pn.classList.remove('on');dlgOpen=false}]]);
+  if(c.own)panel(head,'Nastoupit a řídit? Drž šipky vlevo dole (▲ plyn, ▼ brzda a couvání, ◀ ▶ zatáčení), nebo klepni na cíl.',[['🚗 Nastoupit',function(){pn.classList.remove('on');dlgOpen=false;city.enterCar(c)}],['↩ Odejít',function(){pn.classList.remove('on');dlgOpen=false}]]);
   else panel(head,'Cizí auto. Když ho ukradneš, přibude ti hledanost a hrozí alarm.',[
     ['🔧 Ukrást a nastoupit',function(){
       var p=(S.cls==='thief'?.9:.7);S.wanted+=10*(1.5-S.anon/100);S.rep-=2;clamp();
@@ -243,14 +243,17 @@ wpB.onclick=wpNext;fireB.onclick=fire;
 fireB.addEventListener('pointerdown',function(e){e.preventDefault();fire()});fireB.onclick=null;
 document.addEventListener('keydown',function(e){if(!ov.classList.contains('on')||dlgOpen)return;var k=e.key.toLowerCase();if(k===' '||k==='f'){e.preventDefault();fire()}else if(k==='r')wpNext()});
 
-/* ===== Joystick ===== */
-var joy=document.getElementById('v3joy'),knob=document.getElementById('v3knob'),jid=null;
-function joyMove(e){var r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,R=r.width/2-12,d=Math.hypot(dx,dy);
-  if(d>R){dx*=R/d;dy*=R/d}knob.style.transform='translate('+dx+'px,'+dy+'px)';if(city)city.setStick(dx/R,dy/R)}
-function joyEnd(){jid=null;knob.style.transform='';if(city)city.setStick(0,0)}
-joy.addEventListener('pointerdown',function(e){jid=e.pointerId;try{joy.setPointerCapture(e.pointerId)}catch(_){}joyMove(e);e.preventDefault();e.stopPropagation()});
-joy.addEventListener('pointermove',function(e){if(e.pointerId===jid)joyMove(e)});
-joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+/* ===== Šipky pohybu (místo joysticku) ===== */
+var pad=document.getElementById('v3pad'),PD={u:0,d:0,l:0,r:0},upT=0;
+function padSend(){if(!city)return;var drv=city.state().driving,y=0,x=(PD.r?1:0)-(PD.l?1:0);
+  if(PD.u)y=drv||(Date.now()-upT>1300)?-1:-.85;else if(PD.d)y=drv?1:.85;city.setStick(x,y)}
+function joyEnd(){PD.u=PD.d=PD.l=PD.r=0;pad.querySelectorAll('button').forEach(function(b){b.classList.remove('on')});if(city)city.setStick(0,0)}
+pad.querySelectorAll('button').forEach(function(b){var k=b.dataset.d;
+  function on(e){e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch(_){}if(k==='u'&&!PD.u)upT=Date.now();PD[k]=1;b.classList.add('on');padSend()}
+  function off(e){PD[k]=0;b.classList.remove('on');padSend()}
+  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);
+  b.addEventListener('contextmenu',function(e){e.preventDefault()})});
+setInterval(function(){if(PD.u&&ov.classList.contains('on'))padSend()},250);
 
 /* ===== Interiéry ===== */
 var goSpot=null,ROBP={shop:[120,420,30],mall:[250,700,35],dark:[150,520,25],street:[100,380,25],bank:[900,3200,55]};
