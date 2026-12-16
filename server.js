@@ -10,7 +10,7 @@ const ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()
 const MAX_CLIENTS = +process.env.MAX_CLIENTS || 200;
 const PUBLIC = __dirname;
 const STATIC = new Set(['index.html','manifest.webmanifest','sw.js','icon-192.png','icon-512.png']);
-const TOPICS = new Set(['chat', 'gift', 'claim', 'hinv', 'hok', 'hres', 'raid', 'raidres']);
+const TOPICS = new Set(['chat', 'gift', 'claim', 'hinv', 'hok', 'hres', 'raid', 'raidres', 'friend']);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
 
 // ---------- perzistence žebříčku ----------
@@ -42,6 +42,11 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/leaderboard') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     return res.end(JSON.stringify(topBoard()));
+  }
+  if (url.pathname === '/api/config') {
+    const sup = process.env.SUPPORT_URL || '';
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({ support: sup.startsWith('https://') ? sup : '' }));
   }
   if (url.pathname === '/health') { res.writeHead(200); return res.end('ok'); }
   let p = decodeURIComponent(url.pathname);

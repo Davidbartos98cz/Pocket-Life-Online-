@@ -1,0 +1,39 @@
+# Pocket Life Online – pravidla projektu pro Claude Code
+
+Český temný simulátor života (RPG + survival v reálném čase). Uživatel mluví česky, pracuje většinou z telefonu a často diktuje (přepisy bývají zašuměné; jednej podle jasného záměru). Odpovídej česky, krátce a jednoduše.
+
+## Struktura
+- `index.html` – **celá hra v jednom souboru** (vanilla JS, žádný framework). Obsahuje i vložené 3D město a lepidlo. Tohle se nasazuje.
+- `src/city3d.js` – 3D engine (three.js r128): město, NPC, auta, počasí, záhadná scéna, Pride pochod, výkonové profily.
+- `src/glue3.js` – spojení 3D a hry (dialogy NPC, obchod, loupež, řízení, příběh Saša/Pavel, `S.mys`).
+- `tools/build.py` – vloží `src/city3d.js` + `src/glue3.js` (minifikované terserem, pokud je `npm install`) do `index.html`. Je idempotentní: spusť po každé změně v `src/`: `npm run build`.
+- `server.js` – Node/WebSocket server (místnost pro 2 hráče, přátelé, žebříček, `/api/config`). `sw.js` – service worker (PWA).
+- `tools/t.html`, `tools/shot.py` – testovací stránka a screenshot 3D města.
+
+## Nasazení
+Render sleduje GitHub repo. Po `git push` se nasadí samo; **index.html musí být v commitu už sestavený** (Render nic nebuilduje). Při každé změně `index.html` zvyš číslo cache v `sw.js` (`pocketlife-vNN`), jinak telefony drží starou verzi. Odkaz na podporu se nastavuje proměnnou prostředí `SUPPORT_URL` na serveru (musí začínat `https://`).
+
+## Důležité technické věci
+- Autosave: `localStorage` klíč `pocketlife1`. Nerozbíjej formát stavu `S`.
+- Tik 1 s = 10 herních minut, den = 144 tiků. Úbytek statistik už je zpomalený, neřež ho znovu.
+- Globály, které lepidlo používá: `S, draw, sig, started, dlgOpen, log, clamp, crime, arrest, recruit, ROLE, DR, HEAT, sellPx, avatar, showDlg, lv, R, pick, NAMES, $, esc, night(), out()`.
+- `showDlg({who,role,t,ch:[[label,fn→string]]})`: volba vrací výsledný text. Zřetězení dialogů jen přes `setTimeout(()=>{$('#dlg').classList.remove('on');dlgOpen=false;nextDialog()},0)`.
+- three.js se načítá líně (`need3()`) z cdnjs, verze **r128** – nepřepínej na novější (API se liší).
+- 3D engine má dva profily: **MOB** (telefon: lehčí Lambert materiály, méně NPC/ptáků, stíny co 2. snímek, menší dosah) a desktop (PBR materiály + odrazy oblohy). Přepsat jde `window.__Q='low'|'high'`. Adaptivní kvalita sama snižuje rozlišení; jako první vypíná barevný filtr.
+- Statické objekty se v `mergeStatic()` slučují do větších meshů; co se za běhu hýbe nebo mění materiál, nesmí mít `userData.merge`.
+- Materiály jsou cachované podle (color, emissive); nemutuj materiál sdílený mezi objekty.
+- Styl: „neon noir" (fialová mlha, sytost, kontrast, vinětace), ve dne jemně. Řízeno v `applyWorld()`.
+- Souřadnice: `LIMIT=125`, náměstí r≈20, kruh míst r=39, okruhy r=76 a 109, 4 třídy, park s jezerem na jihu, průmyslová zóna na severu.
+
+## Obsahové rozhodnutí (platí)
+Účastníci Pride pochodu mají jen přátelské interakce (mluvit, koupit vlajku/odznak, podpořit, jít s průvodem, pomoci hlídat, verbovat). Žádné okrádání/zabíjení/podvádění těchto postav. Ostatní NPC mají plné interakce.
+
+## Testování před pushem
+1. `npm run build`
+2. `python3 tools/shot.py 14 low` a `... 23 high` – podívej se na `shot.png`, v konzoli nesmí být chyby.
+3. Spusť server (`npm start`), otevři ve dvou oknech a zkus 3D tlačítko, dialog s NPC, nastoupení do auta.
+4. Zvyš cache v `sw.js`, commit, push.
+
+## Hotovo vs. otevřené
+- Hotovo: třídy, obchod, policie/hledanost, gang, vztah, byznys, území, multiplayer, přátelé, PWA, 3D město (chůze, auta, NPC interakce), zvuky města, náhodné události, záhadná scéna, Pride, výkonový profil, neon noir.
+- Otevřené: skutečné měření FPS na telefonu (přidat malý FPS ukazatel a přepínač kvality Nízká/Střední/Vysoká); vyplnit `SUPPORT_URL` a skutečnou adresu z Renderu pro trailer a web; trailery a web (jsou mimo repo).

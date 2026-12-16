@@ -1,0 +1,298 @@
+(function(){
+var ov=document.getElementById('v3d'),cv=document.getElementById('v3cv'),go=document.getElementById('v3go'),hint=document.getElementById('v3hint'),hud=document.getElementById('v3hud'),outB=document.getElementById('v3out'),
+    pn=document.getElementById('npcd'),nhead=document.getElementById('nhead'),ntxt=document.getElementById('ntxt'),nbtn=document.getElementById('nbtn'),city=null,tm=0,goKey=null,cur=null,gangKey='',toastT=0;
+var NT={
+ citizen:{rob:.6,scam:.55,heat:7,hurt:5,def:0,rec:null},oldie:{rob:.85,scam:.8,heat:10,hurt:2,def:-.1,rec:null},
+ biz:{rob:.4,scam:.55,heat:12,hurt:6,def:.05,rec:'seller'},tourist:{rob:.7,scam:.85,heat:8,hurt:3,def:0,rec:null},
+ student:{rob:.6,scam:.55,heat:7,hurt:4,def:0,rec:'crack'},dealer:{rob:.4,scam:.4,heat:6,hurt:12,def:.1,rec:'seller'},
+ homeless:{rob:.75,scam:.45,heat:3,hurt:2,def:-.05,rec:'fist'},thug:{rob:.35,scam:.3,heat:8,hurt:16,def:.15,rec:'fist'},
+ trader:{rob:.55,scam:.5,heat:9,hurt:5,def:0,rec:null},cop:{rob:.18,scam:.15,heat:45,hurt:12,def:.12,rec:null},thief:{rob:.4,scam:.4,heat:6,hurt:8,def:.05,rec:'crack'}
+};
+var LN={
+ citizen:['„Zase prší. A nájem nikdo nesnížil.“','„Nechte mě. Jdu z noční a nemám náladu.“','„Prý v noci u nádraží zase někoho okradli.“'],
+ oldie:['„Za mých časů se tu dalo v noci chodit.“','„Neměl byste pro starého člověka drobné?“','„Dávejte pozor na kapsáře, mladej.“'],
+ biz:['„Čas jsou peníze. Mluvte rychle.“','„Já neřeším ulici. Já ji vlastním.“','„Máte vizitku? Ne? Tak asi nic.“'],
+ tourist:['„Excuse me, kde je tady nejlevnější pivo?“','„Všichni říkali, že je to tu krásné. Zatím jsem viděl jen déšť.“','„Mám tu foťák, ale bojím se ho vytáhnout.“'],
+ student:['„Mám zkoušku za týden a nulu v hlavě.“','„Brigáda? Já bych bral cokoliv, co platí.“','„Znám pár lidí, co vydělají i bez diplomu.“'],
+ dealer:['„Nic jsem neviděl, nic neprodávám.“','„Seš odsud? Nebo jen kolem?“','„Ceny jdou nahoru. Jako všechno.“'],
+ homeless:['„Nemáš drobný? Jídlo? Cokoliv.“','„Noc je dlouhá, když nemáš kam jít.“','„Viděl jsem věci a nikdo mi nevěří.“'],
+ thug:['„Co čumíš?“','„Tohle je naše ulice. Chceš problém?“','„Poslouchej, kámo. Zvaž, s kým si povídáš.“'],
+ trader:['„Čerstvé zboží, férové ceny. Přes noc třeba dražší.“','„Slyšel jsem, že policajti dělají kontroly.“','„Kdo nekupuje, ten nepřežije. To je moje heslo.“'],
+ cop:['„Dobrý den. Máte nějaký problém?“','„Hlídka. Prosím, nezdržujte.“','„Máme hlášenou podezřelou aktivitu. Netušíte nic?“'],
+ thief:['„Hmm? Nic nedělám. Jen tu stojím.“','„Pst. Ty vypadáš, že chápeš, jak to chodí.“','„Kapsy jsou lehký, když jsou plný.“']
+};
+var TD={
+ trader:{sell:{jidlo:10,voda:6,lek:28,drevo:7},buy:{maso:20,drevo:5}},
+ dealer:{drugs:'both'},
+ student:{sell:{voda:6},drugsBuy:['weed','pills']},
+ citizen:{sell:{jidlo:12,voda:7},buy:{maso:18}},
+ oldie:{sell:{lek:24},buy:{maso:16}},
+ biz:{drugsBuy:['powder','weed'],mult:1.25},
+ tourist:{buy:{jidlo:20,voda:12}},
+ homeless:{sell:{drevo:3},gift:['jidlo','voda']},
+ thug:{drugsBuy:['pills','powder']},
+ cop:{bribe:1},
+ thief:{sell:{lek:20},drugsBuy:['pills']}
+};
+var IT={jidlo:'jídlo',voda:'vodu',lek:'lék',drevo:'dřevo',maso:'maso'};
+function px(b){return Math.max(1,Math.round(b*((S.eco&&S.eco.m)||1)))}
+function g(n,a,b){return n.fem?b:a}
+function first(n){return n.name.split(' ')[0]}
+function lastLog(f){return S.log[0]||f||''}
+function toast(t){hint.textContent=t;clearTimeout(toastT);toastT=setTimeout(function(){hint.textContent=city&&city.state().driving?'Klepni na cíl a pojedeš tam. Tahem se rozhlédneš.':'Klepni na budovu, osobu, auto nebo minimapu. Tahem se rozhlédneš.'},4500)}
+function panel(head,text,btns){
+  nhead.innerHTML=head;ntxt.textContent=text;nbtn.textContent='';
+  btns.forEach(function(b){var e=document.createElement('button');e.className='act';e.textContent=b[0];if(b[2])e.disabled=true;e.onclick=function(){try{b[1]()}catch(x){console.error(x)}};nbtn.appendChild(e)});
+  pn.classList.add('on');dlgOpen=true;
+}
+function closePanel(){pn.classList.remove('on');dlgOpen=false;if(cur&&cur.rig&&city)city.endTalk(cur);cur=null;sig='';draw()}
+function headOf(n){var st='★'.repeat(n.rapport)+'☆'.repeat(Math.max(0,3-n.rapport));return avatar(n.seed,'me')+'<div><b>'+esc(n.name)+'</b><small>'+esc(n.label)+' · důvěra '+st+'</small></div>'}
+function back(n){clamp();if(!S.alive){closePanel();return}if(n.alive&&n.present)menu(n);else closePanel()}
+function res(n,t){clamp();sig='';panel(headOf(n),t,[['Pokračovat',function(){back(n)}]])}
+function menu(n){
+  cur=n;var t=NT[n.role]||NT.citizen;
+  panel(headOf(n),n.greet||'Co chceš?',[
+   ['💬 Promluvit',function(){talk3(n)}],
+   ['🛒 Obchodovat',function(){trade(n)}],
+   ['🤝 Verbovat',function(){recr(n)}],
+   ['🕶️ Okrást',function(){rob(n)}],
+   ['🎭 Podvést',function(){scam(n)}],
+   ['☠️ Zabít',function(){killAsk(n)}],
+   ['↩ Odejít',function(){closePanel()}]
+  ]);
+}
+function talk3(n){
+  var L=LN[n.role]||LN.citizen,line=L[Math.floor(Math.random()*L.length)];n.rapport=Math.min(3,n.rapport+1);S.mood+=2;
+  var tip='';
+  if(Math.random()<.4){var q=Math.floor(Math.random()*3);
+    if(q===0)tip=' Dodá šeptem: „Tráva dnes jde za '+S.px.weed+' Kč.“';
+    else if(q===1){var t=S.terr[Math.floor(Math.random()*S.terr.length)];tip=' Dodá šeptem: „'+t.n+' prý drží '+t.owner+'.“'}
+    else tip=S.wanted>30?' Dodá šeptem: „Policajti tě hledají. Dávej bacha.“':' Dodá šeptem: „Dnes je klid, policajti jsou jinde.“'}
+  res(n,line+tip);
+}
+function trade(n){
+  cur=n;var d=TD[n.role]||{},mult=d.mult||1,rows=[];
+  if(d.bribe){
+    rows.push(['💶 Podplatit (150 Kč)',function(){
+      if(S.money<150)return res(n,'Nemáš dost peněz.');
+      S.money-=150;
+      if(Math.random()<.55+S.cha*.04){S.wanted=Math.max(0,S.wanted-30);res(n,first(n)+' si obálku nenápadně vzal. Hledanost klesla.')}
+      else{S.wanted+=15;res(n,first(n)+' obálku odmítl a zapsal si tě. Hledanost roste.')}
+    },S.money<150]);
+  }
+  if(d.sell)Object.keys(d.sell).forEach(function(k){var p=px(d.sell[k]);rows.push(['Koupit '+IT[k]+' za '+p+' Kč',function(){S.money-=p;S.inv[k]=(S.inv[k]||0)+1;clamp();trade(n)},S.money<p])});
+  if(d.buy)Object.keys(d.buy).forEach(function(k){var p=px(d.buy[k]),h=S.inv[k]||0;rows.push(['Prodat '+IT[k]+' ('+h+' ks) za '+p+' Kč',function(){S.inv[k]--;S.money+=p;clamp();trade(n)},h<1])});
+  if(d.gift)d.gift.forEach(function(k){var h=S.inv[k]||0;rows.push(['Dát '+IT[k]+' ('+h+' ks)',function(){S.inv[k]--;S.mood+=6;S.rep=Math.min(100,S.rep+2);n.rapport=Math.min(3,n.rapport+1);res(n,first(n)+' ti děkuje. Dobrý pocit ti zvedl náladu.')},h<1])});
+  if(d.drugs==='both'||d.drugsBuy){
+    if(d.drugs==='both')Object.keys(DR).forEach(function(k){var p=S.px[k];rows.push(['Koupit '+DR[k].toLowerCase()+' za '+p+' Kč',function(){S.money-=p;S.inv[k]=(S.inv[k]||0)+1;S.wanted+=.5;clamp();trade(n)},S.money<p])});
+    (d.drugs==='both'?Object.keys(DR):d.drugsBuy).forEach(function(k){var p=Math.round(sellPx(k)*mult),h=S.inv[k]||0;
+      rows.push(['Prodat '+DR[k].toLowerCase()+' ('+h+' ks) za '+p+' Kč',function(){
+        S.inv[k]--;S.money+=p;S.xp+=1;S.wanted+=HEAT[k]*(1.5-S.anon/100)*.7;S.rep-=.2;clamp();
+        if(city.copsNear(18)>0&&Math.random()<.35){log('Policista si všiml prodeje.');arrest();return res(n,'Policista si všiml, jak prodáváš. Zatkli tě.')}
+        trade(n)},h<1])})
+  }
+  if(!rows.length)rows.push(['Nemá co nabídnout ani koupit.',function(){},true]);
+  rows.push(['↩ Zpět',function(){menu(n)}]);
+  panel(headOf(n),'Obchod. Máš '+Math.round(S.money*100)/100+' Kč.',rows);
+}
+function recr(n){
+  var t=NT[n.role]||NT.citizen,r=t.rec;
+  if(S.gang)return res(n,'Už máš člena gangu ('+S.gang.n+'). Víc jich zatím nepotřebuješ.');
+  if(!r)return res(n,first(n)+' se zasměje: „Do gangu? Já ne.“');
+  var fee=ROLE[r][1];
+  panel(headOf(n),first(n)+' by '+g(n,'šel','šla')+' do gangu jako '+ROLE[r][0].toLowerCase()+' ('+ROLE[r][2]+'). Cena '+fee+' Kč.',[
+    ['Nabídnout místo za '+fee+' Kč',function(){
+      if(S.money<fee)return res(n,'Nemáš dost peněz ('+fee+' Kč).');
+      var p=Math.min(.92,Math.max(.08,.25+S.cha*.06+(S.resp-50)/250+n.rapport*.1+(S.rep-50)/400));
+      if(Math.random()<p){recruit(r);if(S.gang){S.gang.n=first(n);city.setGang(S.gang);gangKey=JSON.stringify(S.gang)}city.removeNpc(n);cur=null;clamp();sig='';draw();
+        nhead.innerHTML=headOf(n);ntxt.textContent=first(n)+' kýv'+g(n,'l','la')+' a přidal'+g(n,'','a')+' se k tobě.'+' Půjde za tebou městem.';nbtn.textContent='';var b=document.createElement('button');b.className='act';b.textContent='Pokračovat';b.onclick=closePanel;nbtn.appendChild(b)}
+      else{n.rapport=Math.max(0,n.rapport-1);res(n,first(n)+' odmítl'+g(n,'','a')+'. Zkus nejdřív pokecat a získat důvěru.')}
+    },S.money<fee],
+    ['↩ Zpět',function(){menu(n)}]]);
+}
+function rob(n){
+  var t=NT[n.role]||NT.citizen,w=n.wallet;
+  if(w<=0)return res(n,'Nemá u sebe ani korunu.');
+  var cops=Math.max(0,city.copsNear(16)-(n.role==='cop'?1:0)),m0=S.money;
+  crime(Math.max(.05,t.rob-t.def*.5),[Math.max(1,Math.floor(w*.5)),w+1],t.heat+(cops?12:0),t.hurt,.12+(n.role==='cop'?.7:0)+cops*.2,'Okradl jsi '+first(n)+'','Neúspěšně. '+first(n)+' se ubránil'+g(n,'','a'),'steal');
+  var ok=S.money>m0;if(ok)n.wallet=0;city.fleeNpc(n,7);n.rapport=0;res(n,lastLog());
+}
+function scam(n){
+  var t=NT[n.role]||NT.citizen,w=n.wallet;
+  if(w<=0)return res(n,'Nemá co vzít, podvod nemá smysl.');
+  var cops=Math.max(0,city.copsNear(16)-(n.role==='cop'?1:0)),m0=S.money;
+  crime(Math.max(.05,t.scam-t.def*.4+(n.rapport?.05*n.rapport:0)),[Math.max(1,Math.floor(w*.4)),Math.floor(w*.9)+1],4+(cops?6:0),0,.06+(n.role==='cop'?.5:0)+cops*.12,'Naboural jsi '+first(n)+' vymyšlenou historku','Nenaletěl ti. '+first(n)+' tě vyhnal','lie');
+  if(S.money>m0)n.wallet=Math.floor(n.wallet*.4);else n.rapport=0;res(n,lastLog());
+}
+function killAsk(n){
+  var t=NT[n.role]||NT.citizen,wn=S.own.rifle?'puškou':S.own.gun?'pistolí':S.own.bat?'pálkou':'holýma rukama';
+  panel(headOf(n),'Opravdu ho zabít '+wn+'? Hledanost vzroste a nikdo nezapomene.',[
+    ['☠️ Ano, zabít',function(){kill(n)}],['↩ Ne',function(){menu(n)}]]);
+}
+function kill(n){
+  var t=NT[n.role]||NT.citizen,wp=S.own.rifle?.45:S.own.gun?.3:S.own.bat?.15:0,
+      p=Math.min(.95,Math.max(.1,.3+wp+S.str*.04-t.def+(S.resp-50)/300)),cops=Math.max(0,city.copsNear(24)-(n.role==='cop'?1:0));
+  S.wanted+=(n.role==='cop'?60:35)*(1.5-S.anon/100);S.sane-=10;S.mood-=8;S.rep-=8;
+  if(Math.random()<p){
+    var loot=n.wallet;S.money+=loot;n.wallet=0;S.resp+=4;S.xp+=3;city.killNpc(n);
+    var msg=first(n)+' pad'+g(n,'l','la')+' k zemi. U těla jsi našel '+loot+' Kč. Lidé kolem utíkají.';
+    log('Zabil jsi '+n.name+'.');clamp();
+    if(cops&&Math.random()<.7){arrest();msg+=' Policista to viděl a zatkl tě.'}
+    clamp();sig='';draw();cur=n;
+    panel(headOf(n),msg,[['Pokračovat',function(){closePanel()}]]);
+  }else{
+    var hp=Math.round(t.hurt*1.5+10)-(S.own.c1?3:0);S.hp-=hp;city.fleeNpc(n,6);n.rapport=0;
+    log(first(n)+' se ubránil'+g(n,'','a')+' a zranil'+g(n,'','a')+' tě.');res(n,first(n)+' se ubránil'+g(n,'','a')+' a utekl'+g(n,'','a')+'. -'+hp+' zdraví.');
+  }
+}
+function carPrompt(c){
+  var head='<i class="ic" style="background:#1f3a5a;font-size:26px">🚗</i><div><b>'+(c.own?'Tvoje auto':'Zaparkované auto')+'</b><small>'+(c.own?'čeká před domem':'bez majitele')+'</small></div>';
+  if(c.own)panel(head,'Nastoupit a řídit? Klepni na cíl a pojedeš tam, nebo použij WASD.',[['🚗 Nastoupit',function(){pn.classList.remove('on');dlgOpen=false;city.enterCar(c)}],['↩ Odejít',function(){pn.classList.remove('on');dlgOpen=false}]]);
+  else panel(head,'Cizí auto. Když ho ukradneš, přibude ti hledanost a hrozí alarm.',[
+    ['🔧 Ukrást a nastoupit',function(){
+      var p=(S.cls==='thief'?.9:.7);S.wanted+=10*(1.5-S.anon/100);S.rep-=2;clamp();
+      if(Math.random()<p){log('Ukradl jsi auto.');pn.classList.remove('on');dlgOpen=false;city.enterCar(c)}
+      else{S.wanted+=15;log('Spustil se alarm.');clamp();panel(head,'Spustil se alarm! Policie je na cestě.',[['Pokračovat',function(){pn.classList.remove('on');dlgOpen=false}]])}
+    }],
+    ['↩ Odejít',function(){pn.classList.remove('on');dlgOpen=false}]]);
+}
+function tick(){
+  try{
+    if(!S.alive){close3d();return}
+    var r=Math.round,st=city?city.state():{driving:false,v:0};
+    hud.textContent=document.getElementById('clock').textContent+'   💰 '+(r(S.money*100)/100)+' Kč   ❤️ '+r(S.hp)+'   🍖 '+r(S.food)+'   💧 '+r(S.water)+'   ⚡ '+r(S.energy)+(S.wanted>8?'   🚔 '+r(S.wanted):'')+(st.driving?'   🚗 '+r(Math.abs(st.v)*3.6)+' km/h':'');
+    outB.hidden=!st.driving;if(st.driving)go.hidden=true;
+    if(city){
+      city.setHour((S.min%1440)/60);city.setDay(S.day);city.setWeather(S.w||'sun');city.setWanted(S.wanted);
+      city.setOwn({car:lv('car',3),house:lv('h',3)});
+      var gk=JSON.stringify(S.gang||null);if(gk!==gangKey){gangKey=gk;city.setGang(S.gang)}
+    }
+  }catch(e){}
+}
+function onNear(k,n,e){goKey=k;go.hidden=!k||(city&&city.state().driving);if(k)go.textContent='Vstoupit: '+e+' '+n}
+
+/* ===== Záhada: Saša a Pavel Drtina u kadeřnického křesla ===== */
+function MY(){return S.mys=S.mys||{n:0,trust:0,pavel:0,clue:0,key:0,done:0}}
+function myMenu(kind){
+  const M=MY();M.n++;S.xp+=3;
+  if(kind==='cust')return custScene(M);
+  if(kind==='pavel')return pavelScene(M);
+  return sasaScene(M);
+}
+const SAY=[
+ '„Já… promiňte. Nevím, kde jsem. Všechno je takové divné, jako bych tu ani nebyla.“ Pohled jí těká po okolí.',
+ '„Pavel mi pořád říká, že si věci vymýšlím a že bez něj nejsem nic. Já už nevím, čemu mám věřit. Pořád slyším číslo sedmnáct.“',
+ '„Něco jsem schovala. Pod sedák, říkala jsem si. Aby to nenašel. Když na mě zvýší hlas, všechno se mi rozpadne v hlavě.“',
+ '„Je to klíček. Leží pod sedákem toho křesla. Teď jsem si na to vzpomněla. Děkuju, že na mě mluvíte tak klidně.“'
+];
+function sasaScene(M){
+  const ch=[],d=M.done;
+  if(d===1)return showDlg({who:'Saša',role:'citizen',t:'Saša stojí zpříma a poprvé se ti podívá do očí. „Děkuju vám. Pavel se tu už neukazuje tak často. Dýchá se mi líp. Přijďte, ostříhám vás zadarmo.“',ch:[['Nechat se ostříhat',()=>{S.mood+=8;S.clean+=10;S.rep+=1;return 'Střih byl skvělý. Nálada i čistota stouply.'}],['Popřát jí všechno dobré',()=>{S.mood+=3;return 'Usmála se a zavřela za tebou dveře salonu.'}]]});
+  if(d===2)return showDlg({who:'Saša',role:'citizen',t:'Saša před tebou ustoupí, ruce zvedne před sebe. „Vy jste ten, co mu dal ten klíček. Nechte mě být. Prosím.“',ch:[['Omluvit se a ustoupit',()=>{S.sane+=2;return 'Neodpověděla. Dívá se do země a třese se.'}],['Odejít',()=>'']]});
+  const t=Math.min(3,M.trust);
+  ch.push(['Mluvit tiše a klidně',()=>{M.trust=Math.min(6,M.trust+1);S.mood+=2;return SAY[Math.min(3,M.trust)]}]);
+  ch.push(['Dát jí vodu',()=>{if(!(S.inv.voda>0))return 'Nemáš žádnou vodu.';S.inv.voda--;M.trust=Math.min(6,M.trust+1);S.mood+=4;return 'Vzala si ji oběma rukama a napila se. „Díky. Že to nechcete nic na oplátku.“'}]);
+  ch.push(['Postavit se Pavlovi',()=>{const p=.3+S.str*.05+(S.resp-50)/200+M.pavel*.05;if(Math.random()<p){M.pavel++;S.rep+=4;S.resp+=3;M.trust=Math.min(6,M.trust+1);return 'Pavel zbledl a ustoupil. Saša vydechla, jako by dlouho zadržovala dech.'}S.hp-=10;S.mood-=5;return 'Pavel tě odstrčil a Saša sebou škubla. Zdraví -10.'}]);
+  if(M.clue&&M.trust>=3&&!M.key)ch.push(['Prohledat křeslo',()=>{M.key=1;S.sane+=2;return 'Pod sedákem jsi nahmatal malý mosazný klíček s číslem 17. Zákaznice si toho nevšimla.'}]);
+  if(M.key)ch.push(['Dát klíček Saše',()=>{M.done=1;M.key=0;S.money+=400;S.rep+=8;S.mood+=10;S.sane+=5;return 'Saša se rozplakala úlevou. Klíček otevřel skříňku s obálkou. Dala ti 400 Kč a řekla: „Vzpomněla jsem si. Nejsem blázen.“'}]);
+  ch.push(['Odejít',()=>'']);
+  showDlg({who:'Saša',role:'citizen',t:t<1?'Blonďatá kadeřnice má ruce sevřené kolem těla a pohled sklopený. Při každém zvuku sebou trhne. Za jejími zády stojí uhlazený Pavel Drtina.':'Saša na tebe opatrně pohlédne a hned uhne očima. Je vidět, že je pořád ve střehu. Pavel jí dýchá na krk a tváří se, že ji jen chrání.',ch});
+}
+function pavelScene(M){
+  const d=M.done,ch=[],NM='Pavel Drtina';
+  if(d===1)return showDlg({who:NM,role:'biz',t:'Pavel si urazí vlasy a odfrkne. „Tohle si pamatuj. Já jsem tu ten, kdo ustoupil.“ Odstoupí od Saši.',ch:[['Kývnout',()=>'Pavel odešel s hlavou vztyčenou, jako by vyhrál.']]});
+  if(d===2)return showDlg({who:NM,role:'biz',t:'Pavel se zazubí a poplácá tě po rameni. „Vidíš? Vždycky jsem věděl, že jsi chytrý. Podobáš se mi.“',ch:[['Odejít',()=>'']]});
+  ch.push(['Co po ní chceš?',()=>{M.clue=1;return '„Já? Já jí pomáhám. Bez mě by nebyla nic. Chci jen zpátky ten klíč číslo sedmnáct. Jenže ona si pořád vymýšlí, že si nic nepamatuje. Je to vyčerpávající, věř mi.“'}]);
+  ch.push(['Říct mu, že si Saša nic nevymýšlí',()=>{const p=.3+S.cha*.06+(S.resp-50)/250+M.pavel*.05;if(Math.random()<p){M.pavel++;M.trust=Math.min(6,M.trust+1);S.rep+=3;return 'Pavel zrudl a rozhodil rukama. „Já? Já že lžu?“ Před lidmi ztratil tvář a na chvíli ustoupil.'}S.mood-=4;return 'Pavel se jen pousmál. „Ty to nechápeš. Nikdo to nechápe. Jenom já.“ Saša sklopila oči.'}]);
+  ch.push(['Zaplatit 100 Kč za klid',()=>{if(S.money<100)return 'Nemáš dost peněz.';S.money-=100;M.pavel++;M.trust=Math.min(6,M.trust+1);return 'Pavel peníze přijal jako hold. „Aspoň někdo tu má úctu.“ Saše dal na chvíli pokoj.'}]);
+  ch.push(['Pohrozit mu',()=>{const p=.25+S.str*.05+(S.resp-50)/200+M.pavel*.05;if(Math.random()<p){M.pavel++;S.rep+=3;S.resp+=3;return 'Pavel zbledl. „Nevíš, s kým mluvíš.“ Ale ustoupil o krok.'}S.hp-=12;S.mood-=6;S.wanted+=3;return 'Pavel tě odstrčil. „Pozor, ať se nepopleteš.“ Zdraví -12.'}]);
+  if(M.key)ch.push(['Prodat mu klíček',()=>{M.done=2;M.key=0;S.money+=300;S.rep-=6;S.sane-=8;S.wanted+=8;return 'Pavel klíček vzal a hodil ti 300 Kč. „Vidíš, jak je to jednoduché, když posloucháš.“ Saša se na tebe dívá s hrůzou.'}]);
+  ch.push(['Zalichotit mu',()=>{S.money+=40;M.trust=Math.max(0,M.trust-2);S.rep-=2;S.sane-=2;return 'Pavel se vyhřívá v pochvale a hodil ti 40 Kč. „Konečně někdo s vkusem.“ Saša se zachvěla.'}]);
+  ch.push(['Odejít',()=>'']);
+  showDlg({who:NM,role:'biz',t:'Pavel Drtina si upravuje manžetu a ukloní se vlastnímu odrazu v kadeřnickém zrcátku. Za Sašou stojí tak blízko, že jí šeptá do ucha. Když si tě všimne, přeměří si tě pohledem shora.',ch});
+}
+function custScene(M){
+  showDlg({who:'Zákaznice',role:'oldie',t:'Starší paní v modrém plášti tiše šeptá: „Sedím tu už půl hodiny. Nikdo mě nestříhá. Jen se hádají. A pořád dokola to číslo sedmnáct.“',ch:[
+   ['Zeptat se, co slyšela',()=>{M.clue=1;return '„Ta blondýna něco schovala. Podle mě pod křeslo. A ten elegán jí pořád tvrdí, že si všechno vymýšlí.“'}],
+   ['Pomoct jí odejít',()=>{S.rep+=2;S.mood+=3;S.money+=10;return 'Paní ti dala 10 Kč na pití a poděkovala. Křeslo zůstalo prázdné jen chvíli.'}],
+   ['Nechat ji sedět',()=>'']]});
+}
+let mysKey='';
+setInterval(()=>{try{
+  if(!started||!S.alive||dlgOpen||ov.classList.contains('on'))return;
+  const h=(S.min%1440)/60,w=(h>=9.5&&h<12)?1:(h>=16.5&&h<19)?2:0,k=S.day+':'+w;
+  if(!w||k===mysKey)return;mysKey=k;if(Math.random()>.7)return;
+  showDlg({who:'Zvědavost',role:'me',t:'Na náměstí se někdo hádá. U kadeřnického křesla sedí zákaznice, za ní stojí vyděšená blonďatá žena a nad ní se vypíná uhlazený chlap, který se pořád kochá sám sebou.',ch:[
+   ['Jít se podívat',()=>{setTimeout(()=>{$('#dlg').classList.remove('on');dlgOpen=false;myMenu(Math.random()<.5?'sasa':'pavel')},0);return ''}],
+   ['Nechat to být',()=>'Raději ses vyhnul. Možná příště.']]});
+}catch(e){}},1500);
+
+
+/* ===== Pochod Pride ===== */
+const PL=[
+ '„Ahoj! Dneska jdeme za to, aby se každý mohl cítit doma. Pojď s námi!“',
+ '„Je tu skvělá nálada. Loni nás bylo míň. Pořád se to zlepšuje.“',
+ '„Chceme jen to, co ostatní. Aby nás nikdo nesoudil kvůli tomu, koho milujeme.“',
+ '„Máme tady vodu, vlajky a placky. A hlavně dobrou náladu. Vezmi si něco.“',
+ '„Já jdu poprvé. Měl jsem strach, ale tolik lidí kolem mě mi dodává odvahu.“'];
+function prideScene(n){
+  const nm=n.name,fn=nm.split(' ')[0],ch=[];
+  const done=(t)=>{clamp();sig='';draw();return t};
+  ch.push(['Promluvit si',()=>{S.mood+=3;S.sane+=1;return done(PL[Math.floor(Math.random()*PL.length)])}]);
+  ch.push(['Koupit vlajku nebo placku (10 Kč)',()=>{if(S.money<10)return 'Nemáš dost peněz.';S.money-=10;S.mood+=5;S.rep+=1;return done('Přišpendlil sis placku s duhou. '+fn+' se usmál'+(n.fem?'a':'')+': „Sluší ti to!“')}]);
+  ch.push(['Podpořit pochod (50 Kč)',()=>{if(S.money<50)return 'Nemáš dost peněz.';S.money-=50;S.rep+=4;S.sane+=2;S.mood+=4;return done('Hodil jsi příspěvek do pokladničky. Lidé kolem ti zatleskali.')}]);
+  ch.push(['Jít chvíli s pochodem',()=>{S.min+=30;S.mood+=8;S.sane+=3;S.rep+=2;S.food-=2;S.water-=2;return done('Půl hodiny jsi šel s davem, s vlajkami a hudbou. Nálada šla nahoru.')}]);
+  ch.push(['Pomáhat hlídat pochod',()=>{S.min+=20;if(Math.random()<.4){const p=.3+S.str*.05+(S.resp-50)/200;if(Math.random()<p){S.rep+=5;S.resp+=3;return done('Provokatér začal pokřikovat, ale ty jsi ho klidně odvedl stranou. Organizátoři ti poděkovali.')}S.hp-=8;S.mood-=3;return done('Provokatér do tebe strčil. Zdraví -8, ale pochod pokračoval dál.')}S.rep+=3;return done('Všechno proběhlo klidně. Organizátoři ti poděkovali.')}]);
+  if(!S.gang)ch.push(['Nabídnout místo v gangu',()=>{const fee=150;if(S.money<fee)return 'Nemáš dost peněz ('+fee+' Kč).';const p=Math.min(.8,.2+S.cha*.06+(S.rep-50)/300);if(Math.random()<p){recruit('seller');if(S.gang){S.gang.n=fn;city.setGang(S.gang);gangKey=JSON.stringify(S.gang)}city.prideHide(n);return done(fn+' se na tebe zamyslel'+(n.fem?'a':'')+' a pak kývl'+(n.fem?'a':'')+'. „Dobře. Zkusím to.“ Odešel'+(n.fem?'la':'')+' z pochodu s tebou.')}return done(fn+' se usmál'+(n.fem?'a':'')+' a zavrtěl'+(n.fem?'a':'')+' hlavou. „Díky, ale mám tady svou skupinu.“')}]);
+  ch.push(['Odejít',()=>'']);
+  showDlg({who:nm,role:'citizen',t:'Účastník pochodu Pride s duhovou vlajkou se na tebe přátelsky usmívá. Kolem hraje hudba a lidé skandují.',ch});
+}
+let prKey='';
+setInterval(()=>{try{
+  if(!started||!S.alive)return;
+  const h=(S.min%1440)/60;if(!(h>=14&&h<16.5)||prKey===S.day)return;prKey=S.day;
+  log('Dnes se '+['na náměstí','u západního chodníku','u východního chodníku'][S.day%3]+' koná pochod Pride. Je to od 14 do 16:30.')
+}catch(e){}},2000);
+
+function enter(k){
+  if(S.busy){hint.textContent='Právě něco děláš, počkej, až skončíš.';return}
+  S.loc=k;sig='';close3d();draw();
+}
+function onArrive(k){enter(k)}
+var T3='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',t3busy=0;
+function need3(cb){
+  if(window.THREE)return cb();
+  if(t3busy)return;t3busy=1;hint.textContent='';
+  var el=document.createElement('script');el.src=T3;
+  el.onload=function(){t3busy=0;cb()};
+  el.onerror=function(){t3busy=0;log('3D potřebuje připojení k internetu.');sig='';draw()};
+  document.head.appendChild(el);
+}
+function open3d(){
+  if(!started||!S.cls||!S.alive)return;
+  if(!window.THREE){need3(open3d);return}
+  if(!city&&window.City3D)city=City3D.create(cv,{onNear:onNear,onArrive:onArrive,mini:document.getElementById('v3mini'),
+    onNpc:function(n){if(n.myst==='pride'){prideScene(n);return}if(n.myst){myMenu(n.myst);return}n.greet=(LN[n.role]||LN.citizen)[0];menu(n)},
+    onCar:carPrompt,
+    onRunOver:function(n){S.wanted+=30*(1.5-S.anon/100);S.sane-=6;S.hp-=5;S.rep-=6;clamp();log('Přejel jsi '+n.name+'.');toast('Přejel jsi '+n.name+'. Hledanost roste.')},
+    onEvent:function(type,n){
+      if(type==='pride'){if(n)toast('Dnes se '+arguments[2]+' koná pochod Pride. Klepni na účastníky.');return}
+      if(type==='mystery'){if(n)toast('Na náměstí se zase něco děje. Kadeřnické křeslo, Saša a Pavel Drtina.');return}
+      if(type==='pickpocket'){var m=Math.min(Math.floor(S.money),Math.round(5+Math.random()*35));S.money-=m;S.mood-=3;clamp();log('Kapsář ti vzal '+m+' Kč.');toast('Kapsář ti vzal '+m+' Kč!')}
+      else if(type==='cop'){if(Math.random()<.55){arrest();toast('Policista tě zadržel. Noc v cele.')}else{S.wanted=Math.max(0,S.wanted-8);toast('Policista tě zastavil, ale vykroutil ses.')}clamp()}
+    }});
+  if(!city){log('3D pohled se nepodařilo spustit. Potřebuje WebGL a připojení k internetu.');sig='';draw();return}
+  window.__city=city;ov.classList.add('on');hint.textContent='Klepni na budovu, osobu, auto nebo minimapu. Tahem se rozhlédneš.';
+  city.resize();city.setLoc(S.loc);tick();city.start();clearInterval(tm);tm=setInterval(tick,400);
+}
+function close3d(){
+  pn.classList.remove('on');if(dlgOpen&&cur!==undefined)dlgOpen=false;
+  if(city){if(city.state().driving)city.exitCar();city.stop()}
+  ov.classList.remove('on');clearInterval(tm);go.hidden=true;outB.hidden=true;cur=null;
+}
+window.open3d=open3d;
+document.getElementById('b3d').onclick=open3d;
+document.getElementById('v3x').onclick=close3d;
+outB.onclick=function(){if(city)city.exitCar();outB.hidden=true};
+go.onclick=function(){if(goKey)enter(goKey)};
+})();
