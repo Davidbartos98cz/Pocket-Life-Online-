@@ -38,6 +38,7 @@ var IT={jidlo:'jídlo',voda:'vodu',lek:'lék',drevo:'dřevo',maso:'maso'};
 function px(b){return Math.max(1,Math.round(b*((S.eco&&S.eco.m)||1)))}
 function g(n,a,b){return n.fem?b:a}
 function first(n){return n.name.split(' ')[0]}
+window.__t3=function(t){if(ov.classList.contains('on'))toast(t)};
 function lastLog(f){return S.log[0]||f||''}
 function toast(t){hint.textContent=t;clearTimeout(toastT);toastT=setTimeout(function(){hint.textContent=city&&city.state().driving?'Klepni na cíl a pojedeš tam. Tahem se rozhlédneš.':'Klepni na budovu, osobu, auto nebo minimapu. Tahem se rozhlédneš.'},4500)}
 function panel(head,text,btns){
@@ -303,8 +304,8 @@ function ev3(type,n,x){
   var nm=n&&n.name?first(n):'';
   if(type==='shot'){REC().shot++;S.wanted+=4+(city.copsNear(45)>0?10:0);S.sane-=.5}
   else if(type==='drawn'){S.wanted+=5;toast('👮 Policista si všiml zbraně! Hledanost roste.')}
-  else if(type==='hit'){S.hp-=x||5;if(Date.now()-hitT>1500){hitT=Date.now();toast('🤜 '+nm+' tě udeřil'+g(n,'','a')+'! -'+(x||5)+' zdraví. Braň se nebo uteč.')}}
-  else if(type==='copshot'){var d=8+Math.round(Math.random()*8);S.hp-=d;toast('🚔 Policie po tobě střílí! -'+d+' zdraví.')}
+  else if(type==='hit'){x=Math.max(1,Math.round((x||5)*(1-((typeof SK==='function'?SK('tuhost'):0)*.2))));S.hp-=x;if(Date.now()-hitT>1500){hitT=Date.now();toast('🤜 '+nm+' tě udeřil'+g(n,'','a')+'! -'+(x||5)+' zdraví. Braň se nebo uteč.')}}
+  else if(type==='copshot'){var d=Math.round((8+Math.random()*8)*(1-((typeof SK==='function'?SK('tuhost'):0)*.2)));S.hp-=d;toast('🚔 Policie po tobě střílí! -'+d+' zdraví.')}
   else if(type==='aggro'){toast('😠 '+nm+' tě napadl'+g(n,'','a')+'! Vytáhni zbraň nebo uteč.')}
   else if(type==='insult'){S.mood-=2;toast('😤 '+nm+': '+['„Co tu čumíš?“','„Uhni mi z cesty.“','„Tebe tu nikdo nechce.“','„Táhni, nebo uvidíš.“'][Math.floor(Math.random()*4)])}
   else if(type==='love'){if(Math.random()<.5){var m=10+Math.round(Math.random()*40);S.money+=m;toast('😍 '+nm+' ti dal'+g(n,'','a')+' '+m+' Kč „jen tak, pro radost“.')}else{S.mood+=5;toast('😍 '+nm+' se na tebe usmívá a chce si povídat. Nálada +5.')}}
