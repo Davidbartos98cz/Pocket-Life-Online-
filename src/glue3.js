@@ -161,7 +161,7 @@ function tick(){
     if(!S.alive){close3d();return}
     var r=Math.round,st=city?city.state():{driving:false,v:0};
     hud.textContent=document.getElementById('clock').textContent+'   💰 '+(r(S.money*100)/100)+' Kč   ❤️ '+r(S.hp)+'   🍖 '+r(S.food)+'   💧 '+r(S.water)+'   ⚡ '+r(S.energy)+(S.wanted>8?'   🚔 '+r(S.wanted):'')+(st.driving?'   🚗 '+r(Math.abs(st.v)*3.6)+' km/h':'');
-    outB.hidden=!st.driving;if(st.driving)go.hidden=true;
+    outB.hidden=!st.driving;if(st.driving)go.hidden=true;qBtn();
     if(city){
       city.setHour((S.min%1440)/60);city.setDay(S.day);city.setWeather(S.w||'sun');city.setWanted(S.wanted);
       city.setOwn({car:lv('car',3),house:lv('h',3)});
@@ -169,6 +169,36 @@ function tick(){
     }
   }catch(e){}
 }
+/* ===== Kvalita grafiky a FPS ukazatel ===== */
+var qB=document.getElementById('v3q'),qP=document.getElementById('v3qp'),
+    QN={auto:'Auto',low:'Nízká',mid:'Střední',high:'Vysoká'},
+    QD={auto:'Hra sama pozná telefon nebo počítač.',low:'Bez stínů a filtrů, nižší rozlišení. Pro slabé telefony.',mid:'Lehčí materiály, stíny. Pro většinu telefonů.',high:'Plné materiály, odrazy oblohy. Pro počítače a silné telefony.'};
+function qGet(){try{return localStorage.getItem('pl_q3')||'auto'}catch(e){return 'auto'}}
+function qBtn(){
+  var f=city&&city.fps?city.fps():0,q=qGet();
+  qB.textContent=(f?f+' FPS':'-- FPS')+' · '+QN[q];
+  qB.style.color=!f?'#cfd6ea':f>=45?'#8fe39a':f>=28?'#f5d36b':'#ff8a7a';
+}
+function qMenu(){
+  if(qP.classList.contains('on')){qP.classList.remove('on');return}
+  var q=qGet();qP.textContent='';
+  var p=document.createElement('p');p.textContent='Kvalita grafiky. Barva čísla: zelená plynulé, žlutá ujde, červená trhané.';qP.appendChild(p);
+  ['auto','low','mid','high'].forEach(function(k){
+    var b=document.createElement('button');if(k===q)b.className='sel';
+    b.textContent=(k===q?'✓ ':'')+QN[k];var sm=document.createElement('small');sm.textContent=QD[k];b.appendChild(sm);
+    b.onclick=function(){
+      qP.classList.remove('on');if(k===q)return;
+      try{localStorage.setItem('pl_q3',k)}catch(e){}
+      if(!city){qBtn();return}
+      // engine profil se volí při vytvoření, proto uložit hru a znovu načíst
+      try{localStorage.setItem('pocketlife1',JSON.stringify(S));sessionStorage.setItem('pl_re3d','1')}catch(e){}
+      hint.textContent='Přepínám kvalitu na '+QN[k]+'…';setTimeout(function(){location.reload()},150);
+    };
+    qP.appendChild(b);
+  });
+  qP.classList.add('on');
+}
+qB.onclick=qMenu;
 function onNear(k,n,e){goKey=k;go.hidden=!k||(city&&city.state().driving);if(k)go.textContent='Vstoupit: '+e+' '+n}
 
 /* ===== Záhada: Saša a Pavel Drtina u kadeřnického křesla ===== */
@@ -288,9 +318,11 @@ function open3d(){
 function close3d(){
   pn.classList.remove('on');if(dlgOpen&&cur!==undefined)dlgOpen=false;
   if(city){if(city.state().driving)city.exitCar();city.stop()}
-  ov.classList.remove('on');clearInterval(tm);go.hidden=true;outB.hidden=true;cur=null;
+  ov.classList.remove('on');qP.classList.remove('on');clearInterval(tm);go.hidden=true;outB.hidden=true;cur=null;
 }
 window.open3d=open3d;
+// po přepnutí kvality se 3D samo znovu otevře
+try{if(sessionStorage.getItem('pl_re3d')){sessionStorage.removeItem('pl_re3d');var re3=setInterval(function(){if(started&&S&&S.cls){clearInterval(re3);open3d()}},300);setTimeout(function(){clearInterval(re3)},120000)}}catch(e){}
 document.getElementById('b3d').onclick=open3d;
 document.getElementById('v3x').onclick=close3d;
 outB.onclick=function(){if(city)city.exitCar();outB.hidden=true};

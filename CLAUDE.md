@@ -36,4 +36,5 @@ Render sleduje GitHub repo. Po `git push` se nasadí samo; **index.html musí b�
 
 ## Hotovo vs. otevřené
 - Hotovo: třídy, obchod, policie/hledanost, gang, vztah, byznys, území, multiplayer, přátelé, PWA, 3D město (chůze, auta, NPC interakce), zvuky města, náhodné události, záhadná scéna, Pride, výkonový profil, neon noir.
-- Otevřené: skutečné měření FPS na telefonu (přidat malý FPS ukazatel a přepínač kvality Nízká/Střední/Vysoká); vyplnit `SUPPORT_URL` a skutečnou adresu z Renderu pro trailer a web; trailery a web (jsou mimo repo).
+- Hotovo i: FPS ukazatel a přepínač kvality v 3D (tlačítko vpravo nahoře vedle „Zavřít 3D“). Volba v `localStorage` `pl_q3` = `auto|low|mid|high`; `low` = mobilní profil bez stínů/filtru a s nižším rozlišením, `mid` = mobilní profil, `high` = PBR (adaptace jen snižuje rozlišení). Změna uloží hru a znovu načte stránku (profil se volí při vytvoření enginu), 3D se pak samo otevře (`sessionStorage` `pl_re3d`). `window.__Q` má přednost (`low`→mid, jinak high).
+- Otevřené: ověřit FPS na skutečném telefonu a podle toho doladit výchozí Auto; vyplnit `SUPPORT_URL` a skutečnou adresu z Renderu pro trailer a web; trailery a web (jsou mimo repo).

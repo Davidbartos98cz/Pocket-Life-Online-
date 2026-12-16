@@ -280,7 +280,8 @@ function create(canvas,opt){
   try{renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:!MOB&&(window.devicePixelRatio||1)<2,powerPreference:'high-performance'});}catch(e){return null}
   if(!renderer||!renderer.getContext())return null;
   try{MAXA=Math.min(8,renderer.capabilities.getMaxAnisotropy()||4)}catch(e){}
-  var MOB=window.__Q?window.__Q==='low':(/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)||('ontouchstart' in window&&Math.min(screen.width,screen.height)<900));
+  var QL='auto';try{QL=localStorage.getItem('pl_q3')||'auto'}catch(e){}if(window.__Q)QL=window.__Q==='low'?'mid':'high';
+  var MOB=QL==='high'?false:QL==='low'||QL==='mid'?true:(/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)||('ontouchstart' in window&&Math.min(screen.width,screen.height)<900));
   var pr=Math.min(window.devicePixelRatio||1,MOB?1.5:2),SB=MOB?28:34;
   renderer.setPixelRatio(pr);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;try{renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08}catch(e){}
@@ -875,7 +876,8 @@ function create(canvas,opt){
   // ---- stav ----
   var P={x:0,z:-9,yaw:0,pitch:0,tx:null,tz:null,pending:null,pn:null,pcar:null,bob:0,lookT:0},D=null;
   cam.position.set(P.x,1.7,P.z);
-  var sunDir=new THREE.Vector3(0,1,0),rs=1,stuck=0,stuckT=0,lastProg=1e9,near=null,running=false,raf=0,last=0,hour=22,wx='sun',wanted=false,flash=0,nextFlash=5,W=1,H=1,dragMoved=false,down=null,fT=0,fN=0,lowQ=false;
+  var sunDir=new THREE.Vector3(0,1,0),rs=1,stuck=0,stuckT=0,lastProg=1e9,near=null,running=false,raf=0,last=0,hour=22,wx='sun',wanted=false,flash=0,nextFlash=5,W=1,H=1,dragMoved=false,down=null,fT=0,fN=0,lowQ=false,fpsV=0,fpsA=0,fpsN=0;
+  if(QL==='low'){lowQ=true;gradeOff=true;rs=.75;renderer.shadowMap.enabled=false}
   var skyTop=new THREE.Color(),skyHor=new THREE.Color(),tmpC=new THREE.Color();
   var ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),gnd=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 
@@ -1227,10 +1229,12 @@ function create(canvas,opt){
   }
   function frame(t){
     raf=requestAnimationFrame(frame);
+    var rdt=(t-last)/1000;if(rdt>0&&rdt<2){fpsA+=rdt;fpsN++;if(fpsA>=.5){fpsV=fpsN/fpsA;fpsA=0;fpsN=0}}
     var dt=Math.min(.05,(t-last)/1000||.016);last=t;
     // adaptivní kvalita
     fT+=dt;fN++;if(fN===40){var av=fT/40;
-      if(av>.031){if(!gradeOff){gradeOff=true;applyWorld()}else if(rs>.58){rs=Math.max(.55,rs-.1);resize()}else if(!lowQ){lowQ=true;renderer.shadowMap.enabled=false;scene.traverse(function(o){if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){m.needsUpdate=true})}});applyWorld();resize()}}
+      if(av>.031&&QL==='high'){if(rs>.78){rs=Math.max(.75,rs-.05);resize()}}
+      else if(av>.031){if(!gradeOff){gradeOff=true;applyWorld()}else if(rs>.58){rs=Math.max(.55,rs-.1);resize()}else if(!lowQ){lowQ=true;renderer.shadowMap.enabled=false;scene.traverse(function(o){if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){m.needsUpdate=true})}});applyWorld();resize()}}
       else if(av<.02&&rs<(MOB?.9:1)&&!lowQ){rs=Math.min(MOB?.9:1,rs+.05);resize()}
       fT=0;fN=0}
     // stíny sledují hráče (zaokrouhleno na texely, aby nepulzovaly)
@@ -1440,7 +1444,7 @@ function create(canvas,opt){
       var me=new THREE.Mesh(geo,b.m);me.castShadow=b.cs;me.receiveShadow=b.rs;me.userData.keep=b.cs?1:0;scene.add(me);made++;
     });
   })();
-  return {scene:scene,cam:cam,pride:function(){return pride},prideHide:prideHide,setDay:setDay,myst:function(){return myst},stats:function(){var i=renderer.info;return {calls:i.render.calls,tris:i.render.triangles,geo:i.memory.geometries,tex:i.memory.textures,rs:rs,lowQ:lowQ,objs:(function(){var n=0;scene.traverse(function(){n++});return n})()}},opt:opt,walkTo:walkTo,pos:function(){return [P.x,P.z,P.tx,P.tz,P.vx,P.vz,P.wp?1:0]},cars:function(){return parked},tp:function(x,z,y){P.x=x;P.z=z;if(y!==undefined)P.yaw=y;P.tx=P.tz=null},enterCar:enterCar,exitCar:exitCar,setOwn:setOwn,setGang:setGang,killNpc:killNpc,removeNpc:removeNpc,fleeNpc:fleeNpc,scare:function(r,sec){scare(P.x,P.z,r,sec)},copsNear:copsNear,endTalk:function(n){if(n){n.talking=false;n.wait=1}},state:function(){return {driving:!!D,v:D?D.v:0,own:!!(D&&D.c.own)}},npcs:walkers,look:function(y,p2){P.yaw=y;P.pitch=p2||0},start:start,stop:stop,resize:resize,setHour:setHour,setWeather:setWeather,setWanted:setWanted,setLoc:setLoc,places:places,
+  return {fps:function(){return Math.round(fpsV)},quality:function(){return QL},mob:function(){return MOB},scene:scene,cam:cam,pride:function(){return pride},prideHide:prideHide,setDay:setDay,myst:function(){return myst},stats:function(){var i=renderer.info;return {calls:i.render.calls,tris:i.render.triangles,geo:i.memory.geometries,tex:i.memory.textures,rs:rs,lowQ:lowQ,objs:(function(){var n=0;scene.traverse(function(){n++});return n})()}},opt:opt,walkTo:walkTo,pos:function(){return [P.x,P.z,P.tx,P.tz,P.vx,P.vz,P.wp?1:0]},cars:function(){return parked},tp:function(x,z,y){P.x=x;P.z=z;if(y!==undefined)P.yaw=y;P.tx=P.tz=null},enterCar:enterCar,exitCar:exitCar,setOwn:setOwn,setGang:setGang,killNpc:killNpc,removeNpc:removeNpc,fleeNpc:fleeNpc,scare:function(r,sec){scare(P.x,P.z,r,sec)},copsNear:copsNear,endTalk:function(n){if(n){n.talking=false;n.wait=1}},state:function(){return {driving:!!D,v:D?D.v:0,own:!!(D&&D.c.own)}},npcs:walkers,look:function(y,p2){P.yaw=y;P.pitch=p2||0},start:start,stop:stop,resize:resize,setHour:setHour,setWeather:setWeather,setWanted:setWanted,setLoc:setLoc,places:places,
     dispose:function(){stop();window.removeEventListener('resize',resize);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);renderer.dispose()}};
 }
 window.City3D={create:create};

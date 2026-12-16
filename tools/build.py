@@ -12,6 +12,14 @@ CSS='''
 #v3hint{color:#d7dcea;font:600 13px system-ui,sans-serif;text-align:center;text-shadow:0 1px 3px #000}
 #v3go{pointer-events:auto;background:linear-gradient(#ffc84a,#fbb52b);color:#1b1305;border:0;border-radius:12px;padding:14px 26px;font:800 17px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 24px #fbb52b55}
 #v3go[hidden]{display:none}
+#v3r{display:flex;gap:6px;align-items:flex-start}
+#v3q{pointer-events:auto;background:#10131fcc;color:#cfd6ea;border:1.5px solid #5a6488;border-radius:10px;padding:8px 10px;font:700 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+#v3qp{display:none;position:absolute;top:calc(52px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));pointer-events:auto;background:#10131ff2;border:1.5px solid #5a6488;border-radius:12px;padding:10px;width:230px;color:#e8e0cc;font:600 13px system-ui,sans-serif;box-shadow:0 8px 30px #000a;z-index:2}
+#v3qp.on{display:block}
+#v3qp p{margin:0 0 8px;color:#9aa3bd;font-size:12px;line-height:1.35}
+#v3qp button{display:block;width:100%;text-align:left;margin:4px 0;background:#1b2238;color:#f2ead8;border:1.5px solid #2c3554;border-radius:9px;padding:9px 10px;font:700 13px system-ui,sans-serif;cursor:pointer}
+#v3qp button.sel{border-color:#fbb52b;background:#2a2412}
+#v3qp button small{display:block;color:#9aa3bd;font-weight:500;font-size:11px;margin-top:2px}
 #v3mini{position:absolute;top:calc(58px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));width:118px;height:118px;border-radius:50%;opacity:.92;touch-action:none}
 #v3out{pointer-events:auto;background:#b23a2acc;color:#fff;border:0;border-radius:12px;padding:12px 22px;font:800 16px system-ui,sans-serif;cursor:pointer}
 #v3out[hidden]{display:none}
@@ -21,7 +29,7 @@ CSS='''
 #nhead small{display:block;color:#9aa3bd;font-size:12px}
 #ntxt{color:#e8e0cc;font-size:14px;margin:0 0 10px;line-height:1.4}
 '''
-MARK='''<div id="v3d" aria-label="3D město"><canvas id="v3cv"></canvas><div id="v3top"><div id="v3hud"></div><button id="v3x">✕ Zavřít 3D</button></div><canvas id="v3mini" width="260" height="260"></canvas><div id="v3bot"><button id="v3out" hidden>🚪 Vystoupit</button><button id="v3out" hidden>🚪 Vystoupit</button><button id="v3go" hidden></button><div id="v3hint">Klepni na budovu nebo na minimapu a dojdeš tam. Tahem prstu se rozhlédneš.</div></div></div><div id="npcd"><div id="nhead"></div><p id="ntxt"></p><div id="nbtn"></div></div><div id="npcd"><div id="nhead"></div><p id="ntxt"></p><div id="nbtn"></div></div>
+MARK='''<div id="v3d" aria-label="3D město"><canvas id="v3cv"></canvas><div id="v3top"><div id="v3hud"></div><div id="v3r"><button id="v3q" aria-label="Kvalita grafiky">⚙️ --</button><button id="v3x">✕ Zavřít 3D</button></div><div id="v3qp"></div></div><canvas id="v3mini" width="260" height="260"></canvas><div id="v3bot"><button id="v3out" hidden>🚪 Vystoupit</button><button id="v3go" hidden></button><div id="v3hint">Klepni na budovu nebo na minimapu a dojdeš tam. Tahem prstu se rozhlédneš.</div></div></div><div id="npcd"><div id="nhead"></div><p id="ntxt"></p><div id="nbtn"></div></div>
 '''
 GLUE=open(os.path.join(ROOT,'src','glue3.js')).read()
 import subprocess,os,hashlib
