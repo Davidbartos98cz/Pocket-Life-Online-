@@ -52,3 +52,9 @@ Render sleduje GitHub repo. Po `git push` se nasadí samo; **index.html musí b�
 - Pocket Life: tlačítka `#adBonus` (peníze za reklamu, 10 min odstup) a `#adBail` (vrácení peněz po zatčení, týž den), vnucená reklama jen po spánku doma.
 - WebSocket servery jsou `noServer` a směrují se v `server.on('upgrade')` podle cesty (`/ws` Pocket Life, `/jws` Jumpa).
 - sw.js je pro ne-HTML soubory cache-first: při změně `ads.js` nebo obrázků zvyš číslo cache.
+
+## Nightstalker (v28)
+- `nightstalker.html` – samostatná 2D akční hra (vanilla JS, canvas) s hráčovou postavou (kulich, šátek, kabát, plazmová katana, kyber‑paže, žluté boty). Znak na mikině je vlastní (fialový diamant), **ne** cizí postava. Noci = vlny nepřátel (thug, gun, drone), každá 3. noc boss Enforcer. Ovládání: šipky/WASD, J útok (3‑komba, odráží střely), K úskok, L řetězový výboj (energie). Vstupy jdou přes frontu `Q` (krátké ťuknutí se neztratí).
+- Uložení `localStorage` `nstalk1` (lvl, xp, cr, night, best, up{hp,blade,cyber,dash,armor}, snd). Reklamy přes `ads.js`: oživení, 2× kredity za noc, kredity v obchodě; vnucená až od 4. noci.
+- Na webu studia v `GAMES`, server ji má ve `STATIC` (i `nightstalker-thumb.jpg`).
+- v29: **zbraně** `WP` (katana, twin = dvojité dýky 4‑kombo, hammer = kladivo s rázovou vlnou, scythe = kosa s léčením 5 %), `D.w` v ruce, `D.own` koupené; kupují se v obchodě. **Žebříček** `/api/ntop` + `/api/nscore` (skóre = nejlepší noc*1000 + level, `nboard` v `data.json`; server má obecný handler `SB` pro Jumpu i Nightstalkera). Přezdívka `D.name`. Nepřátelé se vždy dostanou do arény (střelec už nezůstane mimo obrazovku).
