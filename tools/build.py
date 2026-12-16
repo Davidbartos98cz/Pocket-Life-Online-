@@ -38,7 +38,7 @@ CSS='''
 #v3qp button{display:block;width:100%;text-align:left;margin:4px 0;background:#1b2238;color:#f2ead8;border:1.5px solid #2c3554;border-radius:9px;padding:9px 10px;font:700 13px system-ui,sans-serif;cursor:pointer}
 #v3qp button.sel{border-color:#fbb52b;background:#2a2412}
 #v3qp button small{display:block;color:#9aa3bd;font-weight:500;font-size:11px;margin-top:2px}
-#v3mini{position:absolute;top:calc(58px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));width:118px;height:118px;border-radius:50%;opacity:.92;touch-action:none}
+#v3mini{position:absolute;top:calc(58px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));width:132px;height:132px;border-radius:50%;opacity:.96;touch-action:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}#v3mini.big{position:fixed;top:50%;left:50%;right:auto;width:min(94vw,80vh);height:min(94vw,80vh);transform:translate(-50%,-50%);opacity:1;z-index:40}
 #v3out{pointer-events:auto;background:#b23a2acc;color:#fff;border:0;border-radius:12px;padding:12px 22px;font:800 16px system-ui,sans-serif;cursor:pointer}
 #v3out[hidden]{display:none}
 #npcd{position:fixed;left:0;right:0;bottom:0;z-index:35;display:none;background:linear-gradient(#141c33,#0c1121);border-top:3px solid #b8862f;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));max-height:75vh;overflow:auto;box-shadow:0 -10px 40px #000a}

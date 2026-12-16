@@ -40,7 +40,7 @@ function g(n,a,b){return n.fem?b:a}
 function first(n){return n.name.split(' ')[0]}
 window.__t3=function(t){if(ov.classList.contains('on'))toast(t)};
 function lastLog(f){return S.log[0]||f||''}
-function toast(t){hint.textContent=t;clearTimeout(toastT);toastT=setTimeout(function(){hint.textContent=city&&city.state().driving?'Klepni na cíl a pojedeš tam. Tahem se rozhlédneš.':'Klepni na budovu, osobu, auto nebo minimapu. Tahem se rozhlédneš.'},4500)}
+function toast(t){hint.textContent=t;clearTimeout(toastT);toastT=setTimeout(function(){hint.textContent=city&&city.state().driving?'Klepni na cíl a pojedeš tam. Tahem otočíš kamerou.':'Klepni na budovu, osobu, auto nebo minimapu. Tahem otočíš kamerou.'},4500)}
 function panel(head,text,btns){
   nhead.innerHTML=head;ntxt.textContent=text;nbtn.textContent='';
   btns.forEach(function(b){var e=document.createElement('button');e.className='act';e.textContent=b[0];if(b[2])e.disabled=true;e.onclick=function(){try{b[1]()}catch(x){console.error(x)}};nbtn.appendChild(e)});
@@ -200,6 +200,7 @@ function carPrompt(c){
 function tick(){
   try{
     if(!S.alive){close3d();return}
+    if(city&&city.hurt){if(tick.hp!==undefined&&S.hp<tick.hp-1.9)city.hurt(tick.hp-S.hp);tick.hp=S.hp}
     var r=Math.round,st=city?city.state():{driving:false,v:0};
     hud.textContent=document.getElementById('clock').textContent+'   💰 '+(r(S.money*100)/100)+' Kč   ❤️ '+r(S.hp)+'   🍖 '+r(S.food)+'   💧 '+r(S.water)+'   ⚡ '+r(S.energy)+'   👊 '+r(S.resp)+(S.wanted>=10?'   🚔 '+starStr(S.wanted):'')+(st.driving?'   🚗 '+r(Math.abs(st.v)*3.6)+' km/h':'');
     outB.hidden=!st.driving;if(st.driving)go.hidden=true;qBtn();
@@ -353,6 +354,8 @@ function qMenu(){
     };
     qP.appendChild(b);
   });
+  if(city&&city.setView){var vb=document.createElement('button'),tp=city.view()==='top';vb.textContent='🎥 Kamera: '+(tp?'shora':'1. osoba');var vs=document.createElement('small');vs.textContent='Klepni pro přepnutí na '+(tp?'pohled z 1. osoby':'pohled shora');vb.appendChild(vs);
+    vb.onclick=function(){qP.classList.remove('on');city.setView(!tp);toast(tp?'Pohled z 1. osoby. Šipky ◀▶ otáčí.':'Pohled shora. Šipky posouvají postavu, tahem otáčíš kamerou a nahoru/dolů přibližuješ.')};qP.appendChild(vb)}
   qP.classList.add('on');
 }
 qB.onclick=qMenu;
@@ -471,7 +474,8 @@ function open3d(){
       else if(type==='cop'){if(Math.random()<.55){arrest();toast('Policista tě zadržel. Noc v cele.')}else{S.wanted=Math.max(0,S.wanted-8);toast('Policista tě zastavil, ale vykroutil ses.')}clamp()}
     }});
   if(!city){log('3D pohled se nepodařilo spustit. Potřebuje WebGL a připojení k internetu.');sig='';draw();return}
-  window.__city=city;ov.classList.add('on');hint.textContent='Klepni na budovu, osobu, auto nebo minimapu. Tahem se rozhlédneš.';
+  if(city.setPlayer&&city.__pc!==S.cls){city.__pc=S.cls;var PCR={thief:'thief',dealer:'dealer',fraud:'biz',nerd:'student',brawler:'thug',driver:'citizen',charmer:'tourist',medic:'citizen',boss:'biz'};var hs=0;for(var ci=0;ci<(S.name||'').length;ci++)hs=(hs*31+S.name.charCodeAt(ci))|0;city.setPlayer(PCR[S.cls]||'citizen',S.cls==='charmer',Math.abs(hs)%997+3)}
+  window.__city=city;ov.classList.add('on');hint.textContent='Klepni na budovu, osobu, auto nebo minimapu. Tahem otočíš kamerou.';
   city.resize();city.setLoc(S.loc);goSpot=null;document.getElementById('v3mini').style.display='';wpSet(wpCur&&(wpCur==='fist'||S.own[wpCur])?wpCur:null);lastStars=starsOf(S.wanted);tick();city.start();clearInterval(tm);tm=setInterval(tick,400);
 }
 function close3d(){
