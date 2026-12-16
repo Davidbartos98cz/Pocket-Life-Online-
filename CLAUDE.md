@@ -56,3 +56,10 @@ Render sleduje GitHub repo. Po `git push` se nasadí samo; **index.html musí b�
 - Uložení `localStorage` `nstalk1` (lvl, xp, cr, night, best, up{hp,blade,cyber,dash,armor}, snd). Reklamy přes `ads.js`: oživení, 2× kredity za noc, kredity v obchodě; vnucená až od 4. noci.
 - Na webu studia v `GAMES`, server ji má ve `STATIC` (i `nightstalker-thumb.jpg`).
 - v29: **zbraně** `WP` (katana, twin = dvojité dýky 4‑kombo, hammer = kladivo s rázovou vlnou, scythe = kosa s léčením 5 %), `D.w` v ruce, `D.own` koupené; kupují se v obchodě. **Žebříček** `/api/ntop` + `/api/nscore` (skóre = nejlepší noc*1000 + level, `nboard` v `data.json`; server má obecný handler `SB` pro Jumpu i Nightstalkera). Přezdívka `D.name`. Nepřátelé se vždy dostanou do arény (střelec už nezůstane mimo obrazovku).
+
+## Bubáci (v29) – GPS hra
+- `bubaci.html` – samostatná GPS hra (vanilla JS) ve stylu „chytání na skutečné mapě“: originální strašidla z českých pověstí (24 druhů v `SP`, vývojové řady `LINE`, typy `TY`). **Vlastní mapa bez knihoven**: dlaždice v nakloněné rovině přes CSS 3D (`#plane` rotateX 50° + rotateZ tažením), značky jsou billboardy (`.mk .bb`, proti‑rotace přes `--rz`). Bez dlaždic se ukáže neonová mřížka.
+- Mapové dlaždice: výchozí CARTO (voyager ve dne, dark_all v noci) + atribuce OSM/CARTO. Pro komerční provoz nastav na Renderu `MAP_TILES=https://…/{z}/{x}/{y}…` (např. MapTiler s klíčem) – posílá se přes `/api/config` (`mapTiles`).
+- Spawny jsou deterministické (hash buňky ~100 m + 10min okno), stejné pro všechny hráče; noční/polední druhy (`tm`). Lucerny (`lanternsNear`, cooldown 5 min) dávají sklenice/perník/kadidlo/vejce. Vejce se líhnou jen chůzí s GPS (přesnost ≤40 m, ≤7 m/s). Režim „Procházka“ = joystick bez GPS.
+- Chytání: kruh se zmenšuje, ťuknutí = hod sklenicí (o1/o2/o3), perník ×1,5, útěk → druhá šance za reklamu. Uložení `localStorage` `bubaci1`. Žebříček `/api/btop` + `/api/bscore` (celkové XP, `bboard` v `data.json`).
+- Reklamy přes `ads.js`: dárek v Batohu (20 min), lucerna hned (10 min), druhá šance; vnucená po chycení od úrovně 3.

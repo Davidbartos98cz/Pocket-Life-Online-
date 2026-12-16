@@ -9,20 +9,20 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
 const MAX_CLIENTS = +process.env.MAX_CLIENTS || 200;
 const PUBLIC = __dirname;
-const STATIC = new Set(['index.html','jumpa.html','jumpa-cover.png','jumpa-square.png','jumpa-thumb.jpg','nightstalker.html','nightstalker-thumb.jpg','bartechxx.html','soukromi.html','pocketlife-cover.jpg','ads.js','jumpa.webmanifest','jumpa-192.png','jumpa-512.png','manifest.webmanifest','sw.js','icon-192.png','icon-512.png']);
+const STATIC = new Set(['index.html','jumpa.html','jumpa-cover.png','jumpa-square.png','jumpa-thumb.jpg','nightstalker.html','nightstalker-thumb.jpg','bubaci.html','bubaci-thumb.jpg','bubaci.webmanifest','bubaci-192.png','bubaci-512.png','bartechxx.html','soukromi.html','pocketlife-cover.jpg','ads.js','jumpa.webmanifest','jumpa-192.png','jumpa-512.png','manifest.webmanifest','sw.js','icon-192.png','icon-512.png']);
 const TOPICS = new Set(['chat', 'gift', 'claim', 'hinv', 'hok', 'hres', 'raid', 'raidres', 'friend', 'ginv', 'gacc']);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
 
 // ---------- perzistence žebříčku ----------
-let board = {}, jboard = {}, nboard = {};
-try { const d = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); board = d.board || {}; jboard = d.jboard || {}; nboard = d.nboard || {}; } catch (e) { board = {}; jboard = {}; nboard = {}; }
+let board = {}, jboard = {}, nboard = {}, bboard = {};
+try { const d = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); board = d.board || {}; jboard = d.jboard || {}; nboard = d.nboard || {}; bboard = d.bboard || {}; } catch (e) { board = {}; jboard = {}; nboard = {}; bboard = {}; }
 let saveT = null;
 function save() {
   if (saveT) return;
   saveT = setTimeout(() => {
     saveT = null;
     const tmp = DATA_FILE + '.tmp';
-    try { fs.writeFileSync(tmp, JSON.stringify({ board, jboard, nboard })); fs.renameSync(tmp, DATA_FILE); } catch (e) { console.error('save failed', e.message); }
+    try { fs.writeFileSync(tmp, JSON.stringify({ board, jboard, nboard, bboard })); fs.renameSync(tmp, DATA_FILE); } catch (e) { console.error('save failed', e.message); }
   }, 2000);
 }
 function topBoard() {
@@ -48,7 +48,10 @@ const server = http.createServer((req, res) => {
     const sup = process.env.SUPPORT_URL || '';
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     const ac = process.env.ADSENSE_CLIENT || '';
-    return res.end(JSON.stringify({ support: sup.startsWith('https://') ? sup : '', adsClient: /^ca-pub-\d{6,}$/.test(ac) ? ac : '', adsTest: process.env.ADS_TEST === '1' }));
+    // MAP_TILES = vlastní mapové dlaždice pro Bubáky, např. https://api.maptiler.com/maps/streets-v2-dark/{z}/{x}/{y}.png?key=…
+    const mt = process.env.MAP_TILES || '';
+    const mapTiles = /^https:\/\/[^\s"'<>]+$/.test(mt) && mt.includes('{z}') && mt.includes('{x}') && mt.includes('{y}') ? mt : '';
+    return res.end(JSON.stringify({ mapTiles, support: sup.startsWith('https://') ? sup : '', adsClient: /^ca-pub-\d{6,}$/.test(ac) ? ac : '', adsTest: process.env.ADS_TEST === '1' }));
   }
   if (url.pathname === '/ads.txt') {
     const ac = process.env.ADSENSE_CLIENT || '';
@@ -56,8 +59,8 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
     return res.end('google.com, ' + ac.replace('ca-', '') + ', DIRECT, f08c47fec0942fa0\n');
   }
-  // žebříčky her: Jumpa (h = výška) a Nightstalker (h = noc*1000 + level)
-  const SB = { '/api/jtop': [jboard, 20000, 'j'], '/api/jscore': [jboard, 20000, 'j'], '/api/ntop': [nboard, 1e6, 'n'], '/api/nscore': [nboard, 1e6, 'n'] };
+  // žebříčky her: Jumpa (h = výška), Nightstalker (h = noc*1000 + level), Bubáci (h = celkové XP)
+  const SB = { '/api/jtop': [jboard, 20000, 'j'], '/api/jscore': [jboard, 20000, 'j'], '/api/ntop': [nboard, 1e6, 'n'], '/api/nscore': [nboard, 1e6, 'n'], '/api/btop': [bboard, 1e8, 'b'], '/api/bscore': [bboard, 1e8, 'b'] };
   const sb = SB[url.pathname];
   if (sb && url.pathname.endsWith('top')) {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
@@ -213,4 +216,4 @@ jwss.on('connection', (ws, req) => {
 setInterval(() => { for (const ws of jwss.clients) { if (ws.isAlive === false) { ws.terminate(); continue; } ws.isAlive = false; try { ws.ping(); } catch (e) {} } }, 30000);
 
 server.listen(PORT, () => console.log('Pocket Life server běží na portu ' + PORT));
-process.on('SIGTERM', () => { try { fs.writeFileSync(DATA_FILE, JSON.stringify({ board, jboard, nboard })); } catch (e) {} process.exit(0); });
+process.on('SIGTERM', () => { try { fs.writeFileSync(DATA_FILE, JSON.stringify({ board, jboard, nboard, bboard })); } catch (e) {} process.exit(0); });

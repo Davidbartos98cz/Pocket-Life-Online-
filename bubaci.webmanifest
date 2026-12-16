@@ -1,0 +1,16 @@
+{
+ "name": "Bubáci – lov strašidel na mapě",
+ "short_name": "Bubáci",
+ "description": "Lov strašidel z českých pověstí na skutečné mapě tvého okolí",
+ "start_url": "./bubaci.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#120a24",
+ "theme_color": "#120a24",
+ "lang": "cs",
+ "icons": [
+  {"src": "bubaci-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+  {"src": "bubaci-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+ ]
+}
