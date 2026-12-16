@@ -56,6 +56,9 @@ function menu(n){
   else if(n.md==='calm'&&n.role!=='cop')mr.push(['😉 Zkusit flirt',function(){flirt(n)}]);
   if(n.md==='angry'||n.md==='aggr')mr.push(['🕊️ Uklidnit',function(){calm3(n)}]);
   if(n.role!=='cop')mr.push(['😈 Zastrašit',function(){threat(n)}]);
+  var CN=window.__crewNpc;
+  if(CN&&!CN.isFriend(n))mr.push(['🤝 Přidat do přátel',function(){befriend(n)}]);
+  if(CN&&CN.canRecruit()&&n.role!=='cop')mr.push(['👥 Do gangu '+CN.name()+' (100 Kč)',function(){crewRec(n)},S.money<100]);
   panel(headOf(n),(MGREET[n.md]||'')+(n.greet||'Co chceš?'),mr.concat([
    ['💬 Promluvit',function(){talk3(n)}],
    ['🛒 Obchodovat',function(){trade(n)}],
@@ -66,6 +69,15 @@ function menu(n){
    ['↩ Odejít',function(){closePanel()}]
   ]));
 }
+function befriend(n){var CN=window.__crewNpc;
+  if(n.md==='aggr'||n.md==='angry')return res(n,first(n)+' si odfrkne. „Kámoši? S tebou? Zapomeň.“ Zkus ho nejdřív uklidnit.');
+  if(n.md==='love'||n.rapport>=1||Math.random()<.35+S.cha*.05){CN.addFriend(n);n.rapport=Math.min(3,n.rapport+1);S.mood+=3;city.setMood(n,n.md==='love'?'love':'calm');return res(n,first(n)+' se usmál'+g(n,'','a')+' a vyměnili jste si čísla. Je teď mezi tvými přáteli.')}
+  return res(n,first(n)+' pokrčí rameny. „Neznáme se. Napřed si spolu pokecejme.“')}
+function crewRec(n){var CN=window.__crewNpc;if(S.money<100)return res(n,'Nemáš 100 Kč.');
+  var mb={love:.2,calm:.05,fear:.12,angry:-.15,aggr:n.role==='thug'?.1:-.1}[n.md]||0,p=Math.min(.9,Math.max(.08,.2+S.cha*.05+(S.resp-50)/200+n.rapport*.12+mb+(CN.isFriend(n)?.15:0)));
+  if(Math.random()<p){S.money-=100;CN.add(n);S.resp+=1;clamp();city.removeNpc(n);cur=null;sig='';draw();
+    nhead.innerHTML=headOf(n);ntxt.textContent=first(n)+' kýv'+g(n,'l','la')+'. „Beru. Od teď jsem '+CN.name()+'.“ Je v tvém gangu.';nbtn.textContent='';var b=document.createElement('button');b.className='act';b.textContent='Pokračovat';b.onclick=closePanel;nbtn.appendChild(b);return}
+  n.rapport=Math.max(0,n.rapport-1);res(n,first(n)+' zavrtí hlavou. „Do gangu? Ještě ne.“ Získej víc důvěry nebo respektu.')}
 var MGREET={fear:'Couvne o krok a třese se. ',aggr:'Zatíná pěsti a měří si tě. ',angry:'Mračí se a odsekne: ',love:'Usmívá se a nemůže z tebe spustit oči. ',calm:''};
 function flirt(n){
   if(n.md==='love'){n.rapport=Math.min(3,n.rapport+1);S.mood+=8;S.sane+=1;
@@ -224,6 +236,7 @@ function profile(){
    '<span class="pfg"><span>🕶️ Krádeže: <b>'+r.rob+'</b></span><span>🎭 Podvody: <b>'+r.scam+'</b></span><span>🔧 Ukradená auta: <b>'+r.car+'</b></span><span>💥 Přepadení podniků: <b>'+r.heist+'</b></span>'+
    '<span>🩸 Zranění: <b>'+r.hurt+'</b></span><span>☠️ Zabití: <b>'+r.kill+'</b></span><span>👮 Útoky na policii: <b>'+r.cop+'</b></span><span>😈 Zastrašení: <b>'+r.threat+'</b></span>'+
    '<span>🔫 Výstřely: <b>'+r.shot+'</b></span><span>⛓️ Zatčení: <b>'+r.arrest+'</b></span></span>'+
+   (S.crew?'<span class="pf" style="margin-top:8px">👥 Gang: <b>'+esc(S.crew.n)+'</b> ('+((S.crew.m||[]).length+1)+' členů)</span>':'')+
    '<span class="pf" style="margin-top:8px">Zbraně: '+(W.length?W.join(', '):'jen pěsti')+'</span>'+
    '<span class="pf" style="color:#9aa3bd;font-size:12px">Respekt roste za odvahu, rvačky a úspěšné akce. Lidé s vysokým respektem tě nechávají na pokoji a bojí se tě.</span>';
 }
@@ -476,4 +489,83 @@ go.onclick=function(){
   if(goKey)enterPlace(goKey)};
 document.getElementById('v3pf').onclick=profile;
 document.getElementById('bprof').onclick=function(){if(started&&S.cls)profile()};
+})();
+
+/* ===== Přátelé (podle jména i z ulice) a vlastní gang ===== */
+(function(){
+var cn=function(x,n){return String(x||'').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,n||16)};
+function NF(){return S.npcf=Array.isArray(S.npcf)?S.npcf:[]}
+function CR(){var c=S.crew;if(c&&!Array.isArray(c.m))c.m=[];return c}
+function crewPow(){var c=CR();return c?c.m.reduce(function(a,m){return a+(m.p?6:4)},0):0}
+window.__crewPow=crewPow;
+function online(){return (typeof peers!=='undefined'&&peers)||[]}
+// --- panel Přátelé: přidat podle jména + kamarádi z ulice ---
+var frs=document.getElementById('frs'),fbox=frs&&frs.parentNode;
+if(fbox){
+  var f=document.createElement('div');f.style.cssText='display:flex;gap:6px;margin-top:10px';
+  f.innerHTML='<input id="fradd" maxlength="16" placeholder="Jméno kamaráda ve hře"><button class="loc" id="fraddb">+ Přidat</button>';
+  fbox.appendChild(f);
+  var nf=document.createElement('div');nf.id='frnpc';nf.style.marginTop='10px';fbox.appendChild(nf);
+  document.getElementById('fraddb').onclick=function(){var i=document.getElementById('fradd'),n=cn(i.value);if(!n||!started)return;
+    if(n===(S.name||''))return log('Sám sebe si do přátel přidat nemůžeš.');
+    if(S.friends.indexOf(n)<0&&S.friends.length<30){S.friends.push(n);S.xp+=1;var p=online().find(function(q){return String((q.presence||{}).n)===n});
+      if(p&&room)room.emit('friend',{to:p.peer,n:S.name||'Hráč'}).catch(function(){});log('Přidal jsi do přátel: '+esc(n)+(p?' (je online).':'. Uvidíš ho, až bude online.'))}
+    i.value='';lastFrSig='';draw()};
+}
+var nfSig='';
+function drawNF(){var el=document.getElementById('frnpc');if(!el)return;var L=NF(),sg=L.map(function(x){return x.n}).join('|');if(sg===nfSig)return;nfSig=sg;
+  el.innerHTML=L.length?'<small>Kamarádi z ulice (3D město):</small>'+L.map(function(x,i){return '<div class="dr">'+avatar(x.n,'me')+'<span class="grow">'+esc(x.n)+'<br><small>'+esc(x.r||'')+'</small></span><button class="loc" data-unn="'+i+'">✕</button></div>'}).join(''):'';}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-unn]');if(!b)return;NF().splice(+b.dataset.unn,1);nfSig='';drawNF()});
+
+// --- panel Gang ---
+var gbox=document.createElement('div');gbox.className='box';gbox.innerHTML='<h2>Gang 👥</h2><div id="crew"></div>';
+if(fbox&&fbox.parentNode)fbox.parentNode.insertBefore(gbox,fbox.nextSibling);
+var crew=document.getElementById('crew'),cSig='';
+function drawCrew(){
+  var c=CR(),on=online(),sg=JSON.stringify([c,on.map(function(p){return p.peer+':'+(p.presence||{}).n}),S.money>=300,S.resp>=30,started]);if(sg===cSig)return;cSig=sg;
+  if(!c){crew.innerHTML='<small>Nemáš gang. Založ si vlastní: dostaneš jméno, členy z ulice i kamarády ze hry a víc síly při bojích o území. Stojí 300 Kč a potřebuješ respekt aspoň 30.</small>'+
+    '<div style="display:flex;gap:6px;margin-top:8px"><input id="cname2" maxlength="20" placeholder="Jméno gangu"><button class="loc" id="cfound"'+(S.money<300||S.resp<30?' disabled':'')+'>Založit (300 Kč)</button></div>';
+    document.getElementById('cfound').onclick=found;return}
+  var h='<div class="dr"><span class="grow"><b>'+esc(c.n)+'</b><br><small>'+(c.boss?'Jsi šéf':'Šéf: '+esc(c.bossN||'?'))+' · členů: '+(c.m.length+1)+' · síla +'+crewPow()+'</small></span></div>';
+  h+='<div class="dr">'+avatar(S.name||'Ty','me')+'<span class="grow">'+esc(S.name||'Ty')+'<br><small>'+(c.boss?'šéf':'člen')+'</small></span></div>';
+  c.m.forEach(function(m,i){h+='<div class="dr">'+avatar(m.n,'me')+'<span class="grow">'+esc(m.n)+'<br><small>'+(m.p?'hráč':esc(m.r||'z ulice'))+'</small></span>'+(c.boss?'<button class="loc" data-ckick="'+i+'">Vyhodit</button>':'')+'</div>'});
+  if(c.boss){var inv=on.filter(function(p){var n=String((p.presence||{}).n||'');return n&&!c.m.some(function(m){return m.n===n})});
+    h+=inv.length?'<small>Pozvat hráče online:</small>'+inv.map(function(p){return '<div class="dr"><span class="grow">'+esc(String((p.presence||{}).n||'Hráč').slice(0,16))+'</span><button class="loc" data-cinv="'+esc(p.peer)+'">Pozvat do gangu</button></div>'}).join(''):'<small>Členy naverbuješ ve 3D městě (klepni na člověka → 👥 Do gangu) nebo sem pozveš hráče, až budou online.</small>';}
+  h+='<button class="loc" id="cleave" style="margin-top:8px">'+(c.boss?'Rozpustit gang':'Odejít z gangu')+'</button>';
+  crew.innerHTML=h;
+  document.getElementById('cleave').onclick=function(){if(!confirm(c.boss?'Opravdu rozpustit gang '+c.n+'?':'Opravdu odejít z gangu '+c.n+'?'))return;log(c.boss?'Rozpustil jsi gang '+esc(c.n)+'.':'Odešel jsi z gangu '+esc(c.n)+'.');S.crew=null;S.resp-=3;clamp();cSig='';draw()};
+}
+crew.addEventListener('click',function(e){
+  var c=CR();if(!c)return;var k=e.target.closest('[data-ckick]'),iv=e.target.closest('[data-cinv]');
+  if(k&&c.boss){var m=c.m.splice(+k.dataset.ckick,1)[0];if(m)log(esc(m.n)+' už není v gangu.');cSig='';draw()}
+  if(iv&&c.boss&&room){room.emit('ginv',{to:iv.dataset.cinv,g:c.n,n:S.name||'Hráč'}).catch(function(){});log('Poslal jsi pozvánku do gangu '+esc(c.n)+'.');iv.disabled=true}
+});
+function found(){
+  var n=cn(document.getElementById('cname2').value,20);if(!n)return log('Napiš jméno gangu.');
+  if(S.money<300||S.resp<30)return;S.money-=300;S.resp+=5;S.xp+=10;S.crew={n:n,boss:true,bossN:S.name||'Ty',m:[],d:S.day};
+  if(S.gang)S.crew.m.push({n:S.gang.n,r:'pravá ruka'});
+  clamp();log('Založil jsi gang '+esc(n)+'! Respekt +5.');cSig='';draw();
+}
+// pozvánky mezi hráči
+var hooked=false;
+setInterval(function(){try{
+  drawNF();drawCrew();
+  if(!hooked&&typeof room!=='undefined'&&room&&room.on){hooked=true;
+    room.on('ginv',function(m){var d=m.data||{};if(m.isMe||d.to!==myPeer||!started)return;var g=cn(d.g,20),b=cn(d.n);
+      showDlg({who:b||'Hráč',role:'thug',t:'Hráč '+b+' tě zve do svého gangu „'+g+'“. Budete silnější při bojích o území.'+(CR()?' Odejdeš tím ze svého současného gangu.':''),ch:[
+        ['Přidat se',function(){S.crew={n:g,boss:false,bossN:b,m:[],d:S.day};S.resp+=2;clamp();room.emit('gacc',{to:m.peer,n:S.name||'Hráč'}).catch(function(){});cSig='';draw();return 'Jsi členem gangu '+g+'.'}],
+        ['Odmítnout',function(){return 'Pozvánku jsi odmítl.'}]]})});
+    room.on('gacc',function(m){var d=m.data||{},c=CR();if(m.isMe||d.to!==myPeer||!c||!c.boss)return;var n=cn(d.n);if(!n||c.m.some(function(x){return x.n===n})||c.m.length>=12)return;
+      c.m.push({n:n,p:1});S.resp+=2;clamp();log('Hráč '+esc(n)+' se přidal k tvému gangu '+esc(c.n)+'.');cSig='';draw()});
+  }
+}catch(e){}},1000);
+
+// volby pro 3D dialog s NPC
+window.__crewNpc={
+  isFriend:function(n){return NF().some(function(x){return x.n===n.name})},
+  addFriend:function(n){var L=NF();if(L.length>=20||L.some(function(x){return x.n===n.name}))return false;L.push({n:n.name,r:n.label});nfSig='';return true},
+  canRecruit:function(){var c=CR();return !!(c&&c.boss&&c.m.length<12)},
+  name:function(){var c=CR();return c?c.n:''},
+  add:function(n){var c=CR();c.m.push({n:n.name,r:n.label});cSig='';}
+};
 })();

@@ -10,7 +10,7 @@ const ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()
 const MAX_CLIENTS = +process.env.MAX_CLIENTS || 200;
 const PUBLIC = __dirname;
 const STATIC = new Set(['index.html','manifest.webmanifest','sw.js','icon-192.png','icon-512.png']);
-const TOPICS = new Set(['chat', 'gift', 'claim', 'hinv', 'hok', 'hres', 'raid', 'raidres', 'friend']);
+const TOPICS = new Set(['chat', 'gift', 'claim', 'hinv', 'hok', 'hres', 'raid', 'raidres', 'friend', 'ginv', 'gacc']);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
 
 // ---------- perzistence žebříčku ----------
