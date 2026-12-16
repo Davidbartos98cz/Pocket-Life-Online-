@@ -64,7 +64,16 @@ const server = http.createServer((req, res) => {
 });
 
 // ---------- WebSocket místnost ----------
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8192 });
+const wss = new WebSocketServer({ noServer: true, maxPayload: 8192 });
+const jwss = new WebSocketServer({ noServer: true, maxPayload: 2048 });
+// dvě oddělené místnosti na jednom serveru: /ws = Pocket Life, /jws = Jumpa (Do temna)
+server.on('upgrade', (req, socket, head) => {
+  let p = '';
+  try { p = new URL(req.url, 'http://x').pathname; } catch (e) {}
+  const target = p === '/ws' ? wss : p === '/jws' ? jwss : null;
+  if (!target) { socket.destroy(); return; }
+  target.handleUpgrade(req, socket, head, ws => target.emit('connection', ws, req));
+});
 const clients = new Map(); // id -> {ws, presence, tokens, last}
 let nextId = 1, peersT = null;
 
@@ -117,6 +126,55 @@ wss.on('connection', (ws, req) => {
 // keep-alive
 setInterval(() => { for (const c of clients.values()) { if (c.ws.isAlive === false) { c.ws.terminate(); continue; } c.ws.isAlive = false; try { c.ws.ping(); } catch (e) {} } }, 30000);
 wss.on('connection', ws => { ws.isAlive = true; ws.on('pong', () => { ws.isAlive = true; }); });
+
+// ---------- Jumpa: místnosti režimu „Do temna“ ----------
+const jrooms = new Map(); // kód -> { seed, players: Map(id -> {ws,n,look,eq}) }
+let jcount = 0, jnext = 1;
+const JMAX_ROOM = 8, JMAX_CLIENTS = +process.env.JUMPA_MAX || 300;
+function jsend(ws, o) { if (ws.readyState === 1) ws.send(JSON.stringify(o)); }
+function jcast(room, o, except) { const m = JSON.stringify(o); for (const [id, pl] of room.players) if (id !== except && pl.ws.readyState === 1) pl.ws.send(m); }
+const num = (v, a, b) => { v = Math.round(+v); return isFinite(v) ? Math.max(a, Math.min(b, v)) : 0; };
+jwss.on('connection', (ws, req) => {
+  const origin = req.headers.origin;
+  if (ORIGINS.length && (!origin || !ORIGINS.includes(origin))) return ws.close(1008, 'origin');
+  if (jcount >= JMAX_CLIENTS) return ws.close(1013, 'full');
+  jcount++;
+  const id = 'j' + (jnext++).toString(36) + Math.random().toString(36).slice(2, 5);
+  let room = null, code = '', tokens = 40, last = Date.now();
+  ws.isAlive = true; ws.on('pong', () => { ws.isAlive = true; });
+  ws.on('message', raw => {
+    const now = Date.now();
+    tokens = Math.min(40, tokens + (now - last) / 1000 * 25); last = now;
+    if (--tokens < 0) return;
+    let m; try { m = JSON.parse(raw); } catch (e) { return; }
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'join' && !room) {
+      code = String(m.room || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || 'VEREJNA';
+      let r = jrooms.get(code);
+      if (r && r.players.size >= JMAX_ROOM) {
+        if (code !== 'VEREJNA') return jsend(ws, { t: 'full' });
+        let k = 2; while (jrooms.get('VEREJNA' + k) && jrooms.get('VEREJNA' + k).players.size >= JMAX_ROOM) k++;
+        code = 'VEREJNA' + k; r = jrooms.get(code);
+      }
+      if (!r) { r = { seed: (Math.random() * 1e9) | 0, players: new Map() }; jrooms.set(code, r); }
+      const look = m.look && typeof m.look === 'object' && jsonLen(m.look) < 300 ? m.look : {};
+      const eq = m.eq && typeof m.eq === 'object' && jsonLen(m.eq) < 600 ? m.eq : {};
+      const me = { ws, n: String(m.n || 'Hráč').slice(0, 16), look, eq };
+      room = r;
+      jsend(ws, { t: 'room', id, room: code.startsWith('VEREJNA') ? 'VEREJNA' : code, seed: r.seed, players: [...r.players].map(([pid, p]) => ({ id: pid, n: p.n, look: p.look, eq: p.eq })) });
+      r.players.set(id, me);
+      jcast(r, { t: 'pj', id, n: me.n, look, eq }, id);
+    } else if (m.t === 'st' && room) {
+      jcast(room, { t: 'st', id, x: num(m.x, -1e4, 1e4), y: num(m.y, -1e7, 1e4), f: m.f < 0 ? -1 : 1, h: num(m.h, 0, 1e6), d: m.d ? 1 : 0 }, id);
+    }
+  });
+  ws.on('close', () => {
+    jcount--;
+    if (room) { room.players.delete(id); jcast(room, { t: 'pl', id }); if (!room.players.size) jrooms.delete(code); }
+  });
+  ws.on('error', () => {});
+});
+setInterval(() => { for (const ws of jwss.clients) { if (ws.isAlive === false) { ws.terminate(); continue; } ws.isAlive = false; try { ws.ping(); } catch (e) {} } }, 30000);
 
 server.listen(PORT, () => console.log('Pocket Life server běží na portu ' + PORT));
 process.on('SIGTERM', () => { try { fs.writeFileSync(DATA_FILE, JSON.stringify({ board })); } catch (e) {} process.exit(0); });
