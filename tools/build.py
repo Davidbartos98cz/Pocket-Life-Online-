@@ -16,6 +16,22 @@ CSS='''
 #v3q{pointer-events:auto;background:#10131fcc;color:#cfd6ea;border:1.5px solid #5a6488;border-radius:10px;padding:8px 10px;font:700 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
 #v3qp{display:none;position:absolute;top:calc(52px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));pointer-events:auto;background:#10131ff2;border:1.5px solid #5a6488;border-radius:12px;padding:10px;width:230px;color:#e8e0cc;font:600 13px system-ui,sans-serif;box-shadow:0 8px 30px #000a;z-index:2}
 #v3qp.on{display:block}
+#v3pf{pointer-events:auto;background:#10131fcc;color:#f2ead8;border:1.5px solid #5a6488;border-radius:10px;padding:7px 10px;font:700 14px system-ui,sans-serif;cursor:pointer}
+#v3ch{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border:2px solid #fff9;border-radius:50%;pointer-events:none;display:none;box-shadow:0 0 0 1px #0006}
+#v3ch:after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#ff5a4a;border-radius:50%}
+#v3ch.on{display:block}
+#v3joy{position:absolute;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(86px + env(safe-area-inset-bottom,0px));width:124px;height:124px;border-radius:50%;background:radial-gradient(#ffffff14,#ffffff08);border:2px solid #ffffff30;touch-action:none;z-index:1}
+#v3knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fbb52bcc;box-shadow:0 2px 10px #000a;pointer-events:none}
+#v3act{position:absolute;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:12px;z-index:1}
+#v3act button{pointer-events:auto;border-radius:50%;cursor:pointer;touch-action:manipulation}
+#v3wp{width:62px;height:62px;background:#10131fdd;color:#fff;border:2px solid #fbb52b;font:700 26px system-ui,sans-serif}
+#v3fire{width:84px;height:84px;background:radial-gradient(#e0402a,#9a1a10);color:#fff;border:3px solid #ffb0a0;font:800 34px system-ui,sans-serif;box-shadow:0 6px 20px #e0402a66}
+#v3fire[hidden]{display:none}
+#v3fire:active{transform:scale(.93)}
+#ntxt .pf{display:block;margin:4px 0}
+#ntxt .pfbar{display:block;height:8px;border-radius:5px;background:#2a3150;overflow:hidden;margin:3px 0 8px}
+#ntxt .pfbar i{display:block;height:100%;background:linear-gradient(90deg,#fbb52b,#e0402a)}
+#ntxt .pfg{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px}
 #v3qp p{margin:0 0 8px;color:#9aa3bd;font-size:12px;line-height:1.35}
 #v3qp button{display:block;width:100%;text-align:left;margin:4px 0;background:#1b2238;color:#f2ead8;border:1.5px solid #2c3554;border-radius:9px;padding:9px 10px;font:700 13px system-ui,sans-serif;cursor:pointer}
 #v3qp button.sel{border-color:#fbb52b;background:#2a2412}
@@ -29,7 +45,7 @@ CSS='''
 #nhead small{display:block;color:#9aa3bd;font-size:12px}
 #ntxt{color:#e8e0cc;font-size:14px;margin:0 0 10px;line-height:1.4}
 '''
-MARK='''<div id="v3d" aria-label="3D město"><canvas id="v3cv"></canvas><div id="v3top"><div id="v3hud"></div><div id="v3r"><button id="v3q" aria-label="Kvalita grafiky">⚙️ --</button><button id="v3x">✕ Zavřít 3D</button></div><div id="v3qp"></div></div><canvas id="v3mini" width="260" height="260"></canvas><div id="v3bot"><button id="v3out" hidden>🚪 Vystoupit</button><button id="v3go" hidden></button><div id="v3hint">Klepni na budovu nebo na minimapu a dojdeš tam. Tahem prstu se rozhlédneš.</div></div></div><div id="npcd"><div id="nhead"></div><p id="ntxt"></p><div id="nbtn"></div></div>
+MARK='''<div id="v3d" aria-label="3D město"><canvas id="v3cv"></canvas><div id="v3top"><div id="v3hud"></div><div id="v3r"><button id="v3pf" aria-label="Profil zločince">📁</button><button id="v3q" aria-label="Kvalita grafiky">⚙️ --</button><button id="v3x">✕ Zavřít 3D</button></div><div id="v3qp"></div></div><canvas id="v3mini" width="260" height="260"></canvas><div id="v3ch"></div><div id="v3joy" aria-label="Joystick"><div id="v3knob"></div></div><div id="v3act"><button id="v3fire" hidden aria-label="Útok">💥</button><button id="v3wp" aria-label="Zbraň">✋</button></div><div id="v3bot"><button id="v3out" hidden>🚪 Vystoupit</button><button id="v3go" hidden></button><div id="v3hint">Klepni na budovu nebo na minimapu a dojdeš tam. Tahem prstu se rozhlédneš.</div></div></div><div id="npcd"><div id="nhead"></div><p id="ntxt"></p><div id="nbtn"></div></div>
 '''
 GLUE=open(os.path.join(ROOT,'src','glue3.js')).read()
 import subprocess,os,hashlib
@@ -55,7 +71,7 @@ def unpatch(s):
     s=s[:a]+s[b:]
     a=s.index('<div id="v3d" aria-label');b=s.index('\n',a)+1
     s=s[:a]+s[b:]
-    s=s.replace('<button class="loc" id="b3d" aria-label="3D město">🧭 3D</button>','')
+    s=s.replace('<button class="loc" id="b3d" aria-label="3D město">🧭 3D</button>','').replace('<button class="loc" id="bprof" aria-label="Profil zločince">📁 Profil</button>','')
     k=s.find('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js')
     a=k if k!=-1 else s.index('<!--c3d-->');b=s.index('</body>')
     s=s[:a]+s[b:]
@@ -69,7 +85,7 @@ def patch(path):
     s=s.replace(a,MARK+a,1)
     b='<button class="loc" id="mbtn"'
     assert s.count(b)==1
-    s=s.replace(b,'<button class="loc" id="b3d" aria-label="3D město">🧭 3D</button>'+b,1)
+    s=s.replace(b,'<button class="loc" id="b3d" aria-label="3D město">🧭 3D</button><button class="loc" id="bprof" aria-label="Profil zločince">📁 Profil</button>'+b,1)
     assert s.count('</body>')==1
     s=s.replace('</body>','<!--c3d--><script>\n'+MINI(city+GLUE)+'</script>\n</body>',1)
     open(path,'w').write(s);print(path,'patched',len(s))

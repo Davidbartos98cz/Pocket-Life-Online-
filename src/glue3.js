@@ -46,12 +46,17 @@ function panel(head,text,btns){
   pn.classList.add('on');dlgOpen=true;
 }
 function closePanel(){pn.classList.remove('on');dlgOpen=false;if(cur&&cur.rig&&city)city.endTalk(cur);cur=null;sig='';draw()}
-function headOf(n){var st='★'.repeat(n.rapport)+'☆'.repeat(Math.max(0,3-n.rapport));return avatar(n.seed,'me')+'<div><b>'+esc(n.name)+'</b><small>'+esc(n.label)+' · důvěra '+st+'</small></div>'}
+function headOf(n){var st='★'.repeat(n.rapport)+'☆'.repeat(Math.max(0,3-n.rapport));return avatar(n.seed,'me')+'<div><b>'+esc(n.name)+'</b><small>'+esc(n.label)+' · '+moodTxt(n)+' · důvěra '+st+'</small></div>'}
 function back(n){clamp();if(!S.alive){closePanel();return}if(n.alive&&n.present)menu(n);else closePanel()}
 function res(n,t){clamp();sig='';panel(headOf(n),t,[['Pokračovat',function(){back(n)}]])}
 function menu(n){
   cur=n;var t=NT[n.role]||NT.citizen;
-  panel(headOf(n),n.greet||'Co chceš?',[
+  var mr=[];
+  if(n.md==='love')mr.push(['😍 Flirtovat',function(){flirt(n)}]);
+  else if(n.md==='calm'&&n.role!=='cop')mr.push(['😉 Zkusit flirt',function(){flirt(n)}]);
+  if(n.md==='angry'||n.md==='aggr')mr.push(['🕊️ Uklidnit',function(){calm3(n)}]);
+  if(n.role!=='cop')mr.push(['😈 Zastrašit',function(){threat(n)}]);
+  panel(headOf(n),(MGREET[n.md]||'')+(n.greet||'Co chceš?'),mr.concat([
    ['💬 Promluvit',function(){talk3(n)}],
    ['🛒 Obchodovat',function(){trade(n)}],
    ['🤝 Verbovat',function(){recr(n)}],
@@ -59,7 +64,28 @@ function menu(n){
    ['🎭 Podvést',function(){scam(n)}],
    ['☠️ Zabít',function(){killAsk(n)}],
    ['↩ Odejít',function(){closePanel()}]
-  ]);
+  ]));
+}
+var MGREET={fear:'Couvne o krok a třese se. ',aggr:'Zatíná pěsti a měří si tě. ',angry:'Mračí se a odsekne: ',love:'Usmívá se a nemůže z tebe spustit oči. ',calm:''};
+function flirt(n){
+  if(n.md==='love'){n.rapport=Math.min(3,n.rapport+1);S.mood+=8;S.sane+=1;
+    if(Math.random()<.35){var m=20+Math.round(Math.random()*60);S.money+=m;return res(n,first(n)+' se začervenal'+g(n,'','a')+' a pozval'+g(n,'','a')+' tě na drink. Dal'+g(n,'','a')+' ti i '+m+' Kč „na taxík“.')}
+    return res(n,first(n)+' se směje každému tvému slovu. Nálada +8.')}
+  if(Math.random()<.18+S.cha*.05+n.rapport*.08){city.setMood(n,'love');S.mood+=5;return res(n,first(n)+' se zarazil'+g(n,'','a')+' a pak se usmál'+g(n,'','a')+'. Zdá se, že ses zalíbil.')}
+  S.mood-=2;return res(n,first(n)+' zvedl'+g(n,'','a')+' obočí. „To jako vážně?“')
+}
+function calm3(n){
+  if(Math.random()<.4+S.cha*.06+n.rapport*.1){city.setMood(n,'calm');n.rapport=Math.min(3,n.rapport+1);S.rep+=1;return res(n,'Pár klidných slov zabralo. '+first(n)+' vydechl'+g(n,'','a')+' a uklidnil'+g(n,'','a')+' se.')}
+  if(n.md==='aggr'){S.hp-=6;return res(n,first(n)+' tě odstrčil'+g(n,'','a')+'. „Nekecej mi do toho!“ -6 zdraví.')}
+  return res(n,first(n)+' tě nechce poslouchat.')
+}
+function threat(n){
+  var p=Math.min(.92,Math.max(.08,.25+(S.resp-50)/120+S.str*.03+(wpCur&&wpCur!=='fist'?.25:0)+(n.md==='fear'?.25:0)-(n.md==='aggr'?.2:0)-(n.role==='thug'?.15:0)));
+  REC().threat++;
+  if(Math.random()<p){city.setMood(n,'fear');S.resp+=1;var m=0;if(n.wallet>0&&Math.random()<.6){m=Math.max(1,Math.floor(n.wallet*.3));n.wallet-=m;S.money+=m;S.wanted+=3}
+    return res(n,first(n)+' zbledl'+g(n,'','a')+' a sklopil'+g(n,'','a')+' oči.'+(m?' Raději ti dal'+g(n,'','a')+' '+m+' Kč, ať má klid.':'')+' Respekt +1.')}
+  S.resp-=1;if(n.md==='aggr'||n.role==='thug'){city.setMood(n,'aggr');closePanel();n.mode='fight';n.mt=12;toast('😠 '+first(n)+' se ti vysmál'+g(n,'','a')+' a jde po tobě!');return}
+  city.setMood(n,'angry');return res(n,first(n)+' se ti vysmál'+g(n,'','a')+' do obličeje. Respekt -1.')
 }
 function talk3(n){
   var L=LN[n.role]||LN.citizen,line=L[Math.floor(Math.random()*L.length)];n.rapport=Math.min(3,n.rapport+1);S.mood+=2;
@@ -114,15 +140,17 @@ function rob(n){
   var t=NT[n.role]||NT.citizen,w=n.wallet;
   if(w<=0)return res(n,'Nemá u sebe ani korunu.');
   var cops=Math.max(0,city.copsNear(16)-(n.role==='cop'?1:0)),m0=S.money;
-  crime(Math.max(.05,t.rob-t.def*.5),[Math.max(1,Math.floor(w*.5)),w+1],t.heat+(cops?12:0),t.hurt,.12+(n.role==='cop'?.7:0)+cops*.2,'Okradl jsi '+first(n)+'','Neúspěšně. '+first(n)+' se ubránil'+g(n,'','a'),'steal');
-  var ok=S.money>m0;if(ok)n.wallet=0;city.fleeNpc(n,7);n.rapport=0;res(n,lastLog());
+  var mb=n.md==='fear'?.2:n.md==='aggr'?-.15:n.md==='love'?.05:0;
+  crime(Math.max(.05,t.rob-t.def*.5+mb),[Math.max(1,Math.floor(w*.5)),w+1],t.heat+(cops?12:0),t.hurt,.12+(n.role==='cop'?.7:0)+cops*.2,'Okradl jsi '+first(n)+'','Neúspěšně. '+first(n)+' se ubránil'+g(n,'','a'),'steal');
+  var ok=S.money>m0;if(ok){n.wallet=0;REC().rob++;city.setMood(n,'fear')}else city.setMood(n,n.role==='thug'?'aggr':'angry');city.fleeNpc(n,7);n.rapport=0;res(n,lastLog());
 }
 function scam(n){
   var t=NT[n.role]||NT.citizen,w=n.wallet;
   if(w<=0)return res(n,'Nemá co vzít, podvod nemá smysl.');
   var cops=Math.max(0,city.copsNear(16)-(n.role==='cop'?1:0)),m0=S.money;
-  crime(Math.max(.05,t.scam-t.def*.4+(n.rapport?.05*n.rapport:0)),[Math.max(1,Math.floor(w*.4)),Math.floor(w*.9)+1],4+(cops?6:0),0,.06+(n.role==='cop'?.5:0)+cops*.12,'Naboural jsi '+first(n)+' vymyšlenou historku','Nenaletěl ti. '+first(n)+' tě vyhnal','lie');
-  if(S.money>m0)n.wallet=Math.floor(n.wallet*.4);else n.rapport=0;res(n,lastLog());
+  var mb2=n.md==='love'?.2:n.md==='angry'?-.2:n.md==='fear'?.05:0;
+  crime(Math.max(.05,t.scam-t.def*.4+mb2+(n.rapport?.05*n.rapport:0)),[Math.max(1,Math.floor(w*.4)),Math.floor(w*.9)+1],4+(cops?6:0),0,.06+(n.role==='cop'?.5:0)+cops*.12,'Naboural jsi '+first(n)+' vymyšlenou historku','Nenaletěl ti. '+first(n)+' tě vyhnal','lie');
+  if(S.money>m0){n.wallet=Math.floor(n.wallet*.4);REC().scam++}else{n.rapport=0;city.setMood(n,'angry')}res(n,lastLog());
 }
 function killAsk(n){
   var t=NT[n.role]||NT.citizen,wn=S.own.rifle?'puškou':S.own.gun?'pistolí':S.own.bat?'pálkou':'holýma rukama';
@@ -134,7 +162,7 @@ function kill(n){
       p=Math.min(.95,Math.max(.1,.3+wp+S.str*.04-t.def+(S.resp-50)/300)),cops=Math.max(0,city.copsNear(24)-(n.role==='cop'?1:0));
   S.wanted+=(n.role==='cop'?60:35)*(1.5-S.anon/100);S.sane-=10;S.mood-=8;S.rep-=8;
   if(Math.random()<p){
-    var loot=n.wallet;S.money+=loot;n.wallet=0;S.resp+=4;S.xp+=3;city.killNpc(n);
+    var loot=n.wallet;S.money+=loot;n.wallet=0;S.resp+=4;S.xp+=3;city.killNpc(n);REC().kill++;if(n.role==='cop')REC().cop++;
     var msg=first(n)+' pad'+g(n,'l','la')+' k zemi. U těla jsi našel '+loot+' Kč. Lidé kolem utíkají.';
     log('Zabil jsi '+n.name+'.');clamp();
     if(cops&&Math.random()<.7){arrest();msg+=' Policista to viděl a zatkl tě.'}
@@ -151,7 +179,7 @@ function carPrompt(c){
   else panel(head,'Cizí auto. Když ho ukradneš, přibude ti hledanost a hrozí alarm.',[
     ['🔧 Ukrást a nastoupit',function(){
       var p=(S.cls==='thief'?.9:.7);S.wanted+=10*(1.5-S.anon/100);S.rep-=2;clamp();
-      if(Math.random()<p){log('Ukradl jsi auto.');pn.classList.remove('on');dlgOpen=false;city.enterCar(c)}
+      if(Math.random()<p){REC().car++;log('Ukradl jsi auto.');pn.classList.remove('on');dlgOpen=false;city.enterCar(c)}
       else{S.wanted+=15;log('Spustil se alarm.');clamp();panel(head,'Spustil se alarm! Policie je na cestě.',[['Pokračovat',function(){pn.classList.remove('on');dlgOpen=false}]])}
     }],
     ['↩ Odejít',function(){pn.classList.remove('on');dlgOpen=false}]]);
@@ -160,8 +188,12 @@ function tick(){
   try{
     if(!S.alive){close3d();return}
     var r=Math.round,st=city?city.state():{driving:false,v:0};
-    hud.textContent=document.getElementById('clock').textContent+'   💰 '+(r(S.money*100)/100)+' Kč   ❤️ '+r(S.hp)+'   🍖 '+r(S.food)+'   💧 '+r(S.water)+'   ⚡ '+r(S.energy)+(S.wanted>8?'   🚔 '+r(S.wanted):'')+(st.driving?'   🚗 '+r(Math.abs(st.v)*3.6)+' km/h':'');
+    hud.textContent=document.getElementById('clock').textContent+'   💰 '+(r(S.money*100)/100)+' Kč   ❤️ '+r(S.hp)+'   🍖 '+r(S.food)+'   💧 '+r(S.water)+'   ⚡ '+r(S.energy)+'   👊 '+r(S.resp)+(S.wanted>=10?'   🚔 '+starStr(S.wanted):'')+(st.driving?'   🚗 '+r(Math.abs(st.v)*3.6)+' km/h':'');
     outB.hidden=!st.driving;if(st.driving)go.hidden=true;qBtn();
+    if(city){var ins=city.inside(),sn=starsOf(S.wanted);city.setResp(S.resp);
+      if(S.wanted>0&&(ins?sn<=2:city.copsNear(38)===0)){S.wanted=Math.max(0,S.wanted-(ins?.25:.5))}
+      if(sn<lastStars&&sn<=2)toast(sn?'🔍 Policie ztrácí stopu.':'✅ Policie tě přestala hledat.');else if(sn>lastStars&&sn>=2)toast('🚨 Hledanost '+starStr(S.wanted)+(sn>=4?' Policie střílí!':sn>=3?' Jedou posily!':' Policie tě honí!'));lastStars=sn;
+      if(wpCur&&wpCur!=='fist'&&!S.own[wpCur])wpSet(null)}
     if(city){
       city.setHour((S.min%1440)/60);city.setDay(S.day);city.setWeather(S.w||'sun');city.setWanted(S.wanted);
       city.setOwn({car:lv('car',3),house:lv('h',3)});
@@ -169,6 +201,114 @@ function tick(){
     }
   }catch(e){}
 }
+/* ===== Záznam zločinů, respekt, hledanost ===== */
+function REC(){var r=S.rec=S.rec||{};['rob','scam','kill','cop','car','hurt','shot','heist','arrest','threat'].forEach(function(k){r[k]=r[k]||0});return r}
+var MOODL={fear:'😨 má strach',aggr:'😠 agresivní',calm:'😌 klidný',love:'😍 zamilovaný',angry:'😤 naštvaný'};
+function moodTxt(n){var t=MOODL[n.md]||MOODL.calm;if(n.fem)t=t.replace('klidný','klidná').replace('zamilovaný','zamilovaná').replace('naštvaný','naštvaná').replace('agresivní','agresivní');return t}
+function starsOf(w){return w>=85?5:w>=65?4:w>=45?3:w>=25?2:w>=10?1:0}
+function starStr(w){var k=starsOf(w);return '★'.repeat(k)+'☆'.repeat(5-k)}
+function titleOf(r){return r<20?'Nula':r<40?'Pouliční kluk':r<55?'Drobný gauner':r<70?'Respektovaný':r<85?'Obávaný boss':'Legenda podsvětí'}
+function bounty(){var r=REC();return Math.round(S.wanted*25+r.kill*150+r.cop*400+r.heist*300+r.rob*20)}
+(function(){var a=window.arrest;if(typeof a==='function'&&!a.__w){var w=function(){try{REC().arrest++}catch(e){}return a.apply(this,arguments)};w.__w=1;window.arrest=w}})();
+
+/* ===== Profil zločince ===== */
+function profile(){
+  var r=REC(),rs=Math.round(S.resp),W=[];
+  if(S.own.knife)W.push('🔪 nůž');if(S.own.bat)W.push('🏏 pálka');if(S.own.gun)W.push('🔫 pistole');if(S.own.rifle)W.push('🎯 puška');
+  var head=avatar(S.name||'Hráč','me')+'<div><b>'+esc(S.name||'Hráč')+'</b><small>Profil zločince · '+esc(titleOf(rs))+'</small></div>';
+  panel(head,'',[['↩ Zavřít',function(){closePanel()}]]);
+  ntxt.innerHTML='<span class="pf">🚔 Hledanost: <b style="color:#ff6a5a;letter-spacing:2px">'+starStr(S.wanted)+'</b> ('+Math.round(S.wanted)+')</span>'+
+   '<span class="pf">💰 Odměna za dopadení: <b>'+bounty()+' Kč</b></span>'+
+   '<span class="pf">👊 Respekt: <b>'+rs+'</b> / 100 · '+esc(titleOf(rs))+'</span><span class="pfbar"><i style="width:'+rs+'%"></i></span>'+
+   '<span class="pf">⭐ Pověst u lidí: <b>'+Math.round(S.rep)+'</b> · 🕶️ Anonymita: <b>'+Math.round(S.anon)+'</b></span>'+
+   '<span class="pfg"><span>🕶️ Krádeže: <b>'+r.rob+'</b></span><span>🎭 Podvody: <b>'+r.scam+'</b></span><span>🔧 Ukradená auta: <b>'+r.car+'</b></span><span>💥 Přepadení podniků: <b>'+r.heist+'</b></span>'+
+   '<span>🩸 Zranění: <b>'+r.hurt+'</b></span><span>☠️ Zabití: <b>'+r.kill+'</b></span><span>👮 Útoky na policii: <b>'+r.cop+'</b></span><span>😈 Zastrašení: <b>'+r.threat+'</b></span>'+
+   '<span>🔫 Výstřely: <b>'+r.shot+'</b></span><span>⛓️ Zatčení: <b>'+r.arrest+'</b></span></span>'+
+   '<span class="pf" style="margin-top:8px">Zbraně: '+(W.length?W.join(', '):'jen pěsti')+'</span>'+
+   '<span class="pf" style="color:#9aa3bd;font-size:12px">Respekt roste za odvahu, rvačky a úspěšné akce. Lidé s vysokým respektem tě nechávají na pokoji a bojí se tě.</span>';
+}
+
+/* ===== Zbraně ===== */
+var WI={fist:['👊','Pěsti'],knife:['🔪','Nůž'],bat:['🏏','Pálka'],gun:['🔫','Pistole'],rifle:['🎯','Puška']},wpCur=null;
+var wpB=document.getElementById('v3wp'),fireB=document.getElementById('v3fire'),chE=document.getElementById('v3ch');
+function wpList(){var l=['fist'];['knife','bat','gun','rifle'].forEach(function(k){if(S.own[k])l.push(k)});return l}
+function wpSet(w){wpCur=w;if(city)city.setWeapon(w);wpB.textContent=w?WI[w][0]:'✋';fireB.hidden=!w;chE.classList.toggle('on',!!w&&w!=='fist');
+  fireB.textContent=w==='gun'||w==='rifle'?'🔫':'💥'}
+function wpNext(){var l=[null].concat(wpList()),i=l.indexOf(wpCur);var n=l[(i+1)%l.length];wpSet(n);toast(n?'Vytáhl jsi: '+WI[n][1]+'. Míř středem obrazovky a stiskni útok.':'Zbraň jsi schoval.')}
+function fire(){
+  if(!city||!wpCur||dlgOpen)return;var r=city.attack();if(!r)return;
+  if(r.inside){if(r.gun){S.wanted+=20;REC().shot++;clamp();toast('Výstřel uvnitř! Lidé křičí a volají policii. Hledanost roste.')}else toast('Tady uvnitř se nebij. Promluv si s obsluhou.');return}
+}
+wpB.onclick=wpNext;fireB.onclick=fire;
+fireB.addEventListener('pointerdown',function(e){e.preventDefault();fire()});fireB.onclick=null;
+document.addEventListener('keydown',function(e){if(!ov.classList.contains('on')||dlgOpen)return;var k=e.key.toLowerCase();if(k===' '||k==='f'){e.preventDefault();fire()}else if(k==='r')wpNext()});
+
+/* ===== Joystick ===== */
+var joy=document.getElementById('v3joy'),knob=document.getElementById('v3knob'),jid=null;
+function joyMove(e){var r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,R=r.width/2-12,d=Math.hypot(dx,dy);
+  if(d>R){dx*=R/d;dy*=R/d}knob.style.transform='translate('+dx+'px,'+dy+'px)';if(city)city.setStick(dx/R,dy/R)}
+function joyEnd(){jid=null;knob.style.transform='';if(city)city.setStick(0,0)}
+joy.addEventListener('pointerdown',function(e){jid=e.pointerId;try{joy.setPointerCapture(e.pointerId)}catch(_){}joyMove(e);e.preventDefault();e.stopPropagation()});
+joy.addEventListener('pointermove',function(e){if(e.pointerId===jid)joyMove(e)});
+joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+
+/* ===== Interiéry ===== */
+var goSpot=null,ROBP={shop:[120,420,30],mall:[250,700,35],dark:[150,520,25],street:[100,380,25],bank:[900,3200,55]};
+function enterPlace(k){
+  if(S.busy){hint.textContent='Právě něco děláš, počkej, až skončíš.';return}
+  if(city&&city.hasInterior(k)&&city.enterInterior(k)){go.hidden=true;goKey=null;document.getElementById('v3mini').style.display='none';
+    toast('Jsi uvnitř: '+((city.places[k]||{}).name||'')+'. Klepni na obsluhu nebo na žlutý kruh.');return}
+  enter(k);
+}
+function onSpot(sp){goSpot=sp;if(sp){go.hidden=false;go.textContent=sp.label}else if(!goKey)go.hidden=true}
+function leaveInside(){city.exitInterior();goSpot=null;go.hidden=true;document.getElementById('v3mini').style.display='';toast('Jsi zpátky venku.')}
+function staffMenu(n){
+  var k=city.inside(),rp=ROBP[k],head=avatar(n.seed,n.role||'citizen')+'<div><b>'+esc(n.name)+'</b><small>'+esc(n.label)+'</small></div>',rows=[];
+  rows.push(['💬 Obsluha / nabídka',function(){closePanel();enter(k)}]);
+  if(rp&&n.role!=='cop'){
+    var armed=wpCur&&wpCur!=='fist',done=(S.heistDay||{})[k]===S.day;
+    rows.push([armed?'💥 Přepadnout ('+WI[wpCur][1].toLowerCase()+')':'💥 Přepadnout (vytáhni zbraň)',function(){
+      if(done)return res2(head,'Dnes už tady byli opatrní. Kasa je zamčená a ochranka čeká.');
+      var w=wpCur==='rifle'?.35:wpCur==='gun'?.28:wpCur==='bat'?.12:wpCur==='knife'?.1:0,p=Math.min(.9,Math.max(.08,.25+w+(S.resp-50)/200+S.str*.02-(k==='bank'?.15:0)));
+      S.heistDay=S.heistDay||{};S.heistDay[k]=S.day;S.wanted+=rp[2]*(1.5-S.anon/100);REC().heist++;
+      if(Math.random()<p){var m=Math.round(rp[0]+Math.random()*(rp[1]-rp[0]));S.money+=m;S.resp+=k==='bank'?8:4;S.xp+=k==='bank'?25:10;S.rep-=5;clamp();log('Přepadl jsi '+((city.places[k]||{}).name||k)+'. +'+m+' Kč.');
+        res2(head,n.name+' ti třesoucíma rukama vysypal'+(n.fem?'a':'')+' kasu. Máš '+m+' Kč. Hledanost prudce roste, utíkej!')}
+      else{var h=12+Math.round(Math.random()*12);S.hp-=h;S.resp-=2;clamp();if(Math.random()<.45){arrest();res2(head,'Spustil se tichý alarm a policie tě zatkla.')}else res2(head,n.name+' zmáčkl'+(n.fem?'a':'')+' alarm a ochranka tě zranila (-'+h+' zdraví). Utekl jsi bez peněz.')}
+    },!armed]);
+  }
+  rows.push(['↩ Odejít',function(){closePanel()}]);
+  panel(head,n.role==='cop'?'„Dobrý den. Tady je klid a tak to zůstane.“':'„Dobrý den, co si přejete?“',rows);
+}
+function res2(head,t){clamp();sig='';panel(head,t,[['Pokračovat',function(){closePanel()}]])}
+
+/* ===== Události z 3D světa ===== */
+var lastStars=0,hitT=0;
+function ev3(type,n,x){
+  var nm=n&&n.name?first(n):'';
+  if(type==='shot'){REC().shot++;S.wanted+=4+(city.copsNear(45)>0?10:0);S.sane-=.5}
+  else if(type==='drawn'){S.wanted+=5;toast('👮 Policista si všiml zbraně! Hledanost roste.')}
+  else if(type==='hit'){S.hp-=x||5;if(Date.now()-hitT>1500){hitT=Date.now();toast('🤜 '+nm+' tě udeřil'+g(n,'','a')+'! -'+(x||5)+' zdraví. Braň se nebo uteč.')}}
+  else if(type==='copshot'){var d=8+Math.round(Math.random()*8);S.hp-=d;toast('🚔 Policie po tobě střílí! -'+d+' zdraví.')}
+  else if(type==='aggro'){toast('😠 '+nm+' tě napadl'+g(n,'','a')+'! Vytáhni zbraň nebo uteč.')}
+  else if(type==='insult'){S.mood-=2;toast('😤 '+nm+': '+['„Co tu čumíš?“','„Uhni mi z cesty.“','„Tebe tu nikdo nechce.“','„Táhni, nebo uvidíš.“'][Math.floor(Math.random()*4)])}
+  else if(type==='love'){if(Math.random()<.5){var m=10+Math.round(Math.random()*40);S.money+=m;toast('😍 '+nm+' ti dal'+g(n,'','a')+' '+m+' Kč „jen tak, pro radost“.')}else{S.mood+=5;toast('😍 '+nm+' se na tebe usmívá a chce si povídat. Nálada +5.')}}
+  else if(type==='backup'){toast('🚓 Přijely posily policie!')}
+  else return false;
+  clamp();return true;
+}
+function onAttack(n,res,w){
+  var r=REC(),cop=n.role==='cop',an=(1.5-S.anon/100);
+  if(res==='kill'){
+    r.kill++;if(cop)r.cop++;var loot=n.wallet||0;S.money+=loot;n.wallet=0;
+    S.wanted+=(cop?60:32)*an;S.resp+=cop?6:4;S.sane-=8;S.mood-=5;S.rep-=7;S.xp+=3;log('Zabil jsi '+n.name+(w?' ('+WI[w][1].toLowerCase()+')':'')+'.');
+    toast('☠️ '+first(n)+' je mrtv'+g(n,'ý','á')+'. U těla '+loot+' Kč. Hledanost roste!');
+  }else{
+    r.hurt++;if(cop)r.cop++;S.wanted+=(cop?22:7)*an;S.resp+=1;S.rep-=2;
+    toast('🩸 Zasáhl jsi '+first(n)+(n.md==='aggr'?'. Brání se!':'. Utíká pryč.'));
+  }
+  clamp();
+}
+
 /* ===== Kvalita grafiky a FPS ukazatel ===== */
 var qB=document.getElementById('v3q'),qP=document.getElementById('v3qp'),
     QN={auto:'Auto',low:'Nízká',mid:'Střední',high:'Vysoká'},
@@ -199,7 +339,7 @@ function qMenu(){
   qP.classList.add('on');
 }
 qB.onclick=qMenu;
-function onNear(k,n,e){goKey=k;go.hidden=!k||(city&&city.state().driving);if(k)go.textContent='Vstoupit: '+e+' '+n}
+function onNear(k,n,e){goKey=k;if(goSpot&&city&&city.inside())return;go.hidden=!k||(city&&city.state().driving);if(k)go.textContent='Vstoupit: '+e+' '+n}
 
 /* ===== Záhada: Saša a Pavel Drtina u kadeřnického křesla ===== */
 function MY(){return S.mys=S.mys||{n:0,trust:0,pavel:0,clue:0,key:0,done:0}}
@@ -288,7 +428,7 @@ function enter(k){
   if(S.busy){hint.textContent='Právě něco děláš, počkej, až skončíš.';return}
   S.loc=k;sig='';close3d();draw();
 }
-function onArrive(k){enter(k)}
+function onArrive(k){enterPlace(k)}
 var T3='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',t3busy=0;
 function need3(cb){
   if(window.THREE)return cb();
@@ -302,10 +442,12 @@ function open3d(){
   if(!started||!S.cls||!S.alive)return;
   if(!window.THREE){need3(open3d);return}
   if(!city&&window.City3D)city=City3D.create(cv,{onNear:onNear,onArrive:onArrive,mini:document.getElementById('v3mini'),
-    onNpc:function(n){if(n.myst==='pride'){prideScene(n);return}if(n.myst){myMenu(n.myst);return}n.greet=(LN[n.role]||LN.citizen)[0];menu(n)},
+    onNpc:function(n){if(n.staff){staffMenu(n);return}if(n.myst==='pride'){prideScene(n);return}if(n.myst){myMenu(n.myst);return}n.greet=(LN[n.role]||LN.citizen)[0];menu(n)},
     onCar:carPrompt,
     onRunOver:function(n){S.wanted+=30*(1.5-S.anon/100);S.sane-=6;S.hp-=5;S.rep-=6;clamp();log('Přejel jsi '+n.name+'.');toast('Přejel jsi '+n.name+'. Hledanost roste.')},
-    onEvent:function(type,n){
+    onAttack:onAttack,onSpot:onSpot,
+    onEvent:function(type,n,x){
+      if(ev3(type,n,x))return;
       if(type==='pride'){if(n)toast('Dnes se '+arguments[2]+' koná pochod Pride. Klepni na účastníky.');return}
       if(type==='mystery'){if(n)toast('Na náměstí se zase něco děje. Kadeřnické křeslo, Saša a Pavel Drtina.');return}
       if(type==='pickpocket'){var m=Math.min(Math.floor(S.money),Math.round(5+Math.random()*35));S.money-=m;S.mood-=3;clamp();log('Kapsář ti vzal '+m+' Kč.');toast('Kapsář ti vzal '+m+' Kč!')}
@@ -313,11 +455,11 @@ function open3d(){
     }});
   if(!city){log('3D pohled se nepodařilo spustit. Potřebuje WebGL a připojení k internetu.');sig='';draw();return}
   window.__city=city;ov.classList.add('on');hint.textContent='Klepni na budovu, osobu, auto nebo minimapu. Tahem se rozhlédneš.';
-  city.resize();city.setLoc(S.loc);tick();city.start();clearInterval(tm);tm=setInterval(tick,400);
+  city.resize();city.setLoc(S.loc);goSpot=null;document.getElementById('v3mini').style.display='';wpSet(wpCur&&(wpCur==='fist'||S.own[wpCur])?wpCur:null);lastStars=starsOf(S.wanted);tick();city.start();clearInterval(tm);tm=setInterval(tick,400);
 }
 function close3d(){
   pn.classList.remove('on');if(dlgOpen&&cur!==undefined)dlgOpen=false;
-  if(city){if(city.state().driving)city.exitCar();city.stop()}
+  if(city){if(city.state().driving)city.exitCar();city.setStick(0,0);city.stop()}joyEnd();
   ov.classList.remove('on');qP.classList.remove('on');clearInterval(tm);go.hidden=true;outB.hidden=true;cur=null;
 }
 window.open3d=open3d;
@@ -326,5 +468,9 @@ try{if(sessionStorage.getItem('pl_re3d')){sessionStorage.removeItem('pl_re3d');v
 document.getElementById('b3d').onclick=open3d;
 document.getElementById('v3x').onclick=close3d;
 outB.onclick=function(){if(city)city.exitCar();outB.hidden=true};
-go.onclick=function(){if(goKey)enter(goKey)};
+go.onclick=function(){
+  if(goSpot&&city&&city.inside()){if(goSpot.id==='exit')leaveInside();else{var k=city.inside();enter(k)}return}
+  if(goKey)enterPlace(goKey)};
+document.getElementById('v3pf').onclick=profile;
+document.getElementById('bprof').onclick=function(){if(started&&S.cls)profile()};
 })();
