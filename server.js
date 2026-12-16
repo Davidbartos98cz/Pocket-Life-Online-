@@ -9,7 +9,7 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
 const MAX_CLIENTS = +process.env.MAX_CLIENTS || 200;
 const PUBLIC = __dirname;
-const STATIC = new Set(['index.html','jumpa.html','jumpa-cover.png','jumpa-square.png','jumpa-thumb.jpg','bartechxx.html','pocketlife-cover.jpg','ads.js','jumpa.webmanifest','jumpa-192.png','jumpa-512.png','manifest.webmanifest','sw.js','icon-192.png','icon-512.png']);
+const STATIC = new Set(['index.html','jumpa.html','jumpa-cover.png','jumpa-square.png','jumpa-thumb.jpg','bartechxx.html','soukromi.html','pocketlife-cover.jpg','ads.js','jumpa.webmanifest','jumpa-192.png','jumpa-512.png','manifest.webmanifest','sw.js','icon-192.png','icon-512.png']);
 const TOPICS = new Set(['chat', 'gift', 'claim', 'hinv', 'hok', 'hres', 'raid', 'raidres', 'friend']);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
 
@@ -81,7 +81,8 @@ const server = http.createServer((req, res) => {
   }
   if (url.pathname === '/health') { res.writeHead(200); return res.end('ok'); }
   let p = decodeURIComponent(url.pathname);
-  if (p.endsWith('/')) p += 'index.html';
+  if (p === '/') p = '/bartechxx.html'; // hlavní adresa = web studia, Pocket Life je na /index.html
+  else if (p.endsWith('/')) p += 'index.html';
   const name = p.replace(/^\/+/, '').replace(/^icons\//, '');
   if (!STATIC.has(name)) { res.writeHead(404); return res.end('Not found'); }
   const file = path.join(PUBLIC, name);
