@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#0b0716">
 <title>Nightstalker – Bartechxx</title>
 <meta property="og:image" content="nightstalker-thumb.jpg">
-<link rel="icon" href="nightstalker-thumb.jpg">
+<link rel="icon" href="nightstalker-192.png">
+<link rel="apple-touch-icon" href="nightstalker-512.png">
 <script src="ads.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
@@ -58,8 +59,8 @@ h2{margin:0 0 8px;text-align:center;letter-spacing:2px;color:#fff;text-shadow:0 
 </div>
 
 <div class="scr on" id="menu"><div class="wrap">
-  <h1 class="logo">NIGHTSTALKER</h1>
-  <div class="sub">INFILTRATOR · NEON CITY</div>
+  <h1 class="logo"><img src="nightstalker-logo.png" alt="NIGHTSTALKER" style="width:min(480px,86vw);height:auto;display:block;margin:-30px auto -22px"></h1>
+  <div class="sub">NEON CITY · BOSS KAŽDOU NOC</div>
   <div class="card" id="mStats"></div>
   <button class="btn p" id="m3d">🧊 HRÁT VE 3D <small>souboje ve 3D městě · novinka</small></button>
   <button class="btn p" id="mPlay">▶ HRÁT</button>
@@ -67,7 +68,7 @@ h2{margin:0 0 8px;text-align:center;letter-spacing:2px;color:#fff;text-shadow:0 
   <button class="btn" id="mTop">🏆 ŽEBŘÍČEK</button>
   <button class="btn" id="mSnd">🔊 ZVUK: ZAP</button>
   <button class="btn" id="mGore">🩸 KREV VE 3D: ZAP</button>
-  <div class="help">Počítač: ←→ / A D chůze · ↑ / W / mezerník skok · J útok katanou · K úskok · L kyber‑výboj<br>Telefon: tlačítka na obrazovce. Přežij noc, vyčisti ulice, poraz bosse každou 3. noc.</div>
+  <div class="help">Počítač: ←→ / A D chůze · ↑ / W / mezerník skok · J útok katanou · K úskok · L kyber‑výboj<br>Telefon: tlačítka na obrazovce. Přežij noc, vyčisti ulice, na konci každé noci čeká boss, každá noc je těžší.</div>
   <div class="help"><a href="/" style="color:#19e6ff">Další hry Bartechxx</a> · <a href="soukromi.html" style="color:#19e6ff">Soukromí</a></div>
 </div></div>
 
@@ -186,7 +187,7 @@ if(window.BXAds)BXAds.onBusy(b=>{if(b)releaseAll()});
 /* ---------- stav hry ---------- */
 let G=null,mode='menu',paused=false,play3d=false;
 function newNight(){
-  const n=D.night,segs=Math.min(7,3+Math.floor(n/2)),boss=n%3===0;
+  const n=D.night,segs=Math.min(6,2+Math.floor(n/2)),boss=true;
   const waves=[];
   for(let i=0;i<segs;i++)waves.push({x:700+i*900,done:false,started:false});
   if(boss)waves.push({x:700+segs*900,boss:true,done:false,started:false});
@@ -194,16 +195,16 @@ function newNight(){
     p:{x:120,y:GY,vx:0,vy:0,face:1,hp:maxHP(),en:100,ground:true,atk:0,atkN:0,combo:0,comboT:0,swing:0,dash:0,dashCd:0,inv:0,zap:0,walk:0,hurtT:0,jumpHeld:false},
     E:[],B:[],P:[],T:[],bolts:[],coins:[],kills:0,crGain:0,xpGain:0,shake:0,revived:false,t:0,cars:[],bossRef:null,flash:0};
 }
-function startNight(){if(play3d&&window.N3)return N3.start();ac();newNight();mode='play';paused=false;showScr(null);toast('NOC '+G.n+(G.n%3===0?' · BOSS':''));}
+function startNight(){if(play3d&&window.N3)return N3.start();ac();newNight();mode='play';paused=false;showScr(null);toast('NOC '+G.n+' · '+'★'.repeat(Math.min(5,1+Math.floor((G.n-1)/2))));}
 
 /* ---------- nepřátelé ---------- */
-const sc=()=>1+.22*(G.n-1);
+const sc=()=>1+.28*(G.n-1);
 function spawn(type,x,y){
   const s=sc();let e={type,x,y:y||GY,vx:0,vy:0,face:-1,t:0,st:'walk',hitT:0,swing:-1,cd:rnd(.5,1.5),w:22,h:110,bob:rnd(0,6)};
   if(type==='thug')Object.assign(e,{hp:180*s,dmg:70*(1+.15*(G.n-1)),spd:rnd(95,125),xp:20,cr:[12,28],col:'#ff2b6b'});
   if(type==='gun')Object.assign(e,{hp:140*s,dmg:60*(1+.15*(G.n-1)),spd:85,xp:26,cr:[16,34],col:'#ff8a1f'});
   if(type==='drone')Object.assign(e,{hp:90*s,dmg:50*(1+.15*(G.n-1)),spd:110,xp:16,cr:[10,22],col:'#ff2bd6',y:GY-rnd(100,140),w:26,h:30,fly:true});
-  if(type==='boss')Object.assign(e,{hp:2600*(1+.4*(G.n/3-1)),dmg:130*(1+.12*(G.n-1)),spd:70,xp:320,cr:[250,400],col:'#ff2bd6',w:50,h:190,boss:true,cd:2});
+  if(type==='boss')Object.assign(e,{hp:1600*(1+.42*(G.n-1)),dmg:120*(1+.17*(G.n-1)),name:'ENFORCER',spd:70,xp:320,cr:[250,400],col:'#ff2bd6',w:50,h:190,boss:true,cd:2});
   e.max=e.hp;G.E.push(e);if(e.boss)G.bossRef=e;return e;
 }
 function startWave(w,i){
@@ -619,7 +620,7 @@ function drawHUD(){
   cx.fillStyle=p.dashCd>0?'#ffffff33':'#19e6ff';cx.fillRect(300,70,20,6);
   cx.restore();
   // boss bar
-  const b=G.bossRef;if(b&&!b.dead&&!(b.delay>0)){const w=Math.min(520,W-40),x=(W-w)/2;cx.fillStyle='#fff';cx.font='900 14px system-ui';cx.textAlign='center';cx.fillText('ENFORCER',W/2,VH-62);stripes(x,VH-54,w,12,b.hp/b.max,'#ff2bd6');}
+  const b=G.bossRef;if(b&&!b.dead&&!(b.delay>0)){const w=Math.min(520,W-40),x=(W-w)/2;cx.fillStyle='#fff';cx.font='900 14px system-ui';cx.textAlign='center';cx.fillText(b.name||'BOSS',W/2,VH-62);stripes(x,VH-54,w,12,b.hp/b.max,'#ff2bd6');}
   // šipka dál
   if(!G.lock&&G.waves.some(w=>!w.started)||(!G.lock&&G.waves.every(w=>w.done))){if(Math.sin(performance.now()/200)>0){cx.fillStyle='#19e6ff';cx.font='900 '+Math.min(30,W/14|0)+'px system-ui';cx.textAlign='right';cx.fillText(play3d?'GO ▲':'GO ›',W-20,play3d?VH*.45:GY-170)}}
   cx.textAlign='left';
@@ -707,7 +708,7 @@ function inter(cb){if(window.BXAds&&D.night>3)BXAds.maybeInterstitial('next',cb)
 
 $('#mPlay').onclick=startNight;
 $('#m3d').onclick=()=>{ac();play3d=true;if(window.N3)return N3.start();
-  const b=$('#m3d');b.disabled=true;const s=document.createElement('script');s.src='ns3d.js?v=2';
+  const b=$('#m3d');b.disabled=true;const s=document.createElement('script');s.src='ns3d.js?v=3';
   s.onload=()=>{b.disabled=false;N3.start()};s.onerror=()=>{b.disabled=false;play3d=false;toast('3D se nenačetlo, zkus to znovu')};document.head.appendChild(s)};
 $('#mShop').onclick=shop;
 $('#mTop').onclick=topScr;
