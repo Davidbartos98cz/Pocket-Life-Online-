@@ -10,6 +10,7 @@
 <script src="ads.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+input{-webkit-user-select:text;user-select:text;touch-action:auto}
 html,body{margin:0;height:100%;background:#07050f;color:#e9f6ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none}
 canvas#g{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
@@ -60,7 +61,8 @@ h2{margin:0 0 8px;text-align:center;letter-spacing:2px;color:#fff;text-shadow:0 
   <div class="sub">INFILTRATOR · NEON CITY</div>
   <div class="card" id="mStats"></div>
   <button class="btn p" id="mPlay">▶ HRÁT</button>
-  <button class="btn" id="mShop">⚙ VYLEPŠENÍ</button>
+  <button class="btn" id="mShop">⚙ VYLEPŠENÍ A ZBRANĚ</button>
+  <button class="btn" id="mTop">🏆 ŽEBŘÍČEK</button>
   <button class="btn" id="mSnd">🔊 ZVUK: ZAP</button>
   <div class="help">Počítač: ←→ / A D chůze · ↑ / W / mezerník skok · J útok katanou · K úskok · L kyber‑výboj<br>Telefon: tlačítka na obrazovce. Přežij noc, vyčisti ulice, poraz bosse každou 3. noc.</div>
   <div class="help"><a href="/" style="color:#19e6ff">Další hry Bartechxx</a> · <a href="soukromi.html" style="color:#19e6ff">Soukromí</a></div>
@@ -70,9 +72,18 @@ h2{margin:0 0 8px;text-align:center;letter-spacing:2px;color:#fff;text-shadow:0 
   <h2>VYLEPŠENÍ</h2>
   <div class="stat"><span>Kredity</span><span class="k" id="sCr"></span></div>
   <div id="sList"></div>
+  <h2 style="margin-top:14px">ZBRANĚ</h2>
+  <div id="sWpn"></div>
   <button class="btn y" id="sAd">📺 +kredity za reklamu</button>
   <button class="btn p" id="sGo">▶ DALŠÍ NOC</button>
   <button class="btn" id="sBack">← MENU</button>
+</div></div>
+
+<div class="scr" id="top"><div class="wrap">
+  <h2>ŽEBŘÍČEK</h2>
+  <div class="card"><div class="help" style="margin:0 0 6px">Tvoje přezdívka v žebříčku</div><input id="tName" maxlength="16" placeholder="Přezdívka" style="width:100%;padding:12px;border-radius:6px;border:2px solid #19e6ff;background:#07101c;color:#fff;font:700 17px system-ui"></div>
+  <div class="card" id="tList">Načítám…</div>
+  <button class="btn" id="tBack">← MENU</button>
 </div></div>
 
 <div class="scr" id="over"><div class="wrap">
@@ -113,8 +124,15 @@ const fmt=n=>Math.round(n).toLocaleString('cs-CZ');
 
 /* ---------- uložení ---------- */
 const SAVE='nstalk1';
-let D={lvl:1,xp:0,cr:0,night:1,best:0,up:{hp:0,blade:0,cyber:0,dash:0,armor:0},snd:true};
+let D={lvl:1,xp:0,cr:0,night:1,best:0,up:{hp:0,blade:0,cyber:0,dash:0,armor:0},snd:true,w:'katana',own:['katana'],name:'',posted:0};
 try{const s=JSON.parse(localStorage.getItem(SAVE));if(s)D=Object.assign(D,s,{up:Object.assign(D.up,s.up||{})})}catch(e){}
+if(!Array.isArray(D.own))D.own=['katana'];
+const WP={
+  katana:{n:'Plazmová katana',c:'#19e6ff',c2:'#e9fdff',t:.28,dm:1,reach:64,len:80,combo:3,cost:0,d:'Vyvážená · 3 údery'},
+  twin:{n:'Dvojité dýky',c:'#ff2bd6',c2:'#ffe0fa',t:.17,dm:.62,reach:54,len:48,combo:4,cost:900,d:'Bleskové · 4 údery v kombu'},
+  hammer:{n:'Neonové kladivo',c:'#ffcc33',c2:'#fff4c2',t:.46,dm:2.2,reach:90,len:72,combo:3,cost:2200,d:'Pomalé a drtivé · 3. úder pošle rázovou vlnu'},
+  scythe:{n:'Kosa stínů',c:'#a24bff',c2:'#efe0ff',t:.34,dm:1.3,reach:112,len:100,combo:3,cost:4500,d:'Obří dosah · léčí 5 % způsobeného poškození'}};
+const wp=()=>WP[D.w]||WP.katana;
 const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(D))}catch(e){}};
 const xpNeed=l=>100+l*70;
 const maxHP=()=>1000+50*(D.lvl-1)+250*D.up.hp;
@@ -152,7 +170,7 @@ const SFX={
 const K={l:0,r:0,j:0,a:0,s:0,d:0},Q={j:0,a:0,s:0,d:0};
 const press=k=>{if(k in Q)Q[k]=.25};
 const KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'j',KeyW:'j',Space:'j',KeyJ:'a',KeyX:'a',KeyK:'d',KeyC:'d',ShiftLeft:'d',KeyL:'s',KeyV:'s'};
-addEventListener('keydown',e=>{const k=KM[e.code];if(k){if(!e.repeat)press(k);K[k]=1;e.preventDefault()}if(e.code==='Escape'||e.code==='KeyP')togglePause()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=KM[e.code];if(k){if(!e.repeat)press(k);K[k]=1;e.preventDefault()}if(e.code==='Escape'||e.code==='KeyP')togglePause()});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)K[k]=0});
 [['bL','l'],['bR','r'],['bJ','j'],['bA','a'],['bS','s'],['bD','d']].forEach(([id,k])=>{
   const el=$('#'+id);
@@ -245,19 +263,23 @@ function update(dt){
     if(Q.j&&p.ground){Q.j=0;p.vy=-640;p.ground=false;tone(300,.1,'sine',.05,600)}
     if(Q.d&&p.dashCd<=0&&p.dash<=0){Q.d=0;if(mv)p.face=mv;p.dash=.18;p.dashCd=dashCd();p.inv=Math.max(p.inv,.25);SFX.dash()}
     if((Q.a||K.a)&&p.atk<=0){Q.a=0;
-      p.combo=p.comboT>0?(p.combo+1)%3:0;p.atk=.28;p.atkN=p.combo;p.comboT=.55;p.swing++;SFX.slash();
+      const w=wp();p.combo=p.comboT>0?(p.combo+1)%w.combo:0;p.atk=w.t;p.atkT=w.t;p.atkN=p.combo;p.fin=p.combo===w.combo-1;p.comboT=w.t+.3;p.swing++;SFX.slash();if(D.w==='hammer')tone(90,.2,'sawtooth',.08,50);
       if(!p.ground)p.vy=Math.min(p.vy,-120);
       if(mv)p.face=mv;p.vx+=p.face*120;
     }
     if(Q.s&&p.zap<=0){Q.s=0;if(p.en>=35){p.en-=35;p.zap=.35;cyberZap()}else{toast('MÁLO ENERGIE');}}
     if(p.atk>0){
       p.atk-=dt;
-      const ph=1-p.atk/.28;
+      const ph=1-p.atk/p.atkT,w=wp();
       if(ph>.25&&ph<.75){
-        const hx=p.x+p.face*48,r=p.atkN===2?78:64,dmg=bladeDmg()*(p.atkN===2?1.6:1);
+        const r=w.reach*(p.fin?1.2:1),hx=p.x+p.face*(r*.6),dmg=bladeDmg()*w.dm*(p.fin?1.6:1);
         for(const e of G.E){if(e.dead||e.swing===p.swing||(e.delay>0))continue;
-          if(Math.abs(e.x-hx)<r+e.w&&e.y-e.h<p.y+10&&e.y>p.y-160){e.swing=p.swing;hurtEnemy(e,dmg*rnd(.9,1.1),p.face*(p.atkN===2?380:200),p.atkN===2?'#ffcc33':'#bff6ff')}}
+          if(Math.abs(e.x-hx)<r+e.w&&e.y-e.h<p.y+10&&e.y>p.y-185){e.swing=p.swing;const d=dmg*rnd(.9,1.1);hurtEnemy(e,d,p.face*(p.fin?380:200)*(D.w==='hammer'?1.5:1),p.fin?'#ffcc33':w.c2);
+            if(D.w==='scythe')p.hp=Math.min(maxHP(),p.hp+d*.05)}}
+        if(p.fin&&D.w==='hammer'&&!p.quake){p.quake=p.swing;G.shake=10;noise(.3,.15,80);
+          G.B.push({x:p.x+p.face*40,y:GY-14,vx:p.face*460,vy:0,dmg:bladeDmg()*.8,t:.9,c:'#ffcc33',wave:1,deflect:1})}
       }
+      if(p.quake&&p.quake!==p.swing)p.quake=0;
     }
   }
   p.vy+=1700*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
@@ -265,7 +287,7 @@ function update(dt){
   if(Math.abs(p.vx)>20&&p.ground)p.walk+=dt*Math.abs(p.vx)/40;
   // vlny
   if(G.lock){
-    p.x=clamp(p.x,G.lock.L+20,G.lock.R-20);
+    p.x=clamp(p.x,G.lock.L+50,G.lock.R-50);
     if(G.E.every(e=>e.dead)){const w=G.waves.find(w=>w.started&&!w.done);if(w){w.done=true;G.lock=null;if(!w.boss)toast('ČISTO → POKRAČUJ')}}
   }else{
     p.x=clamp(p.x,20,G.end+60);
@@ -293,7 +315,7 @@ function update(dt){
       if(e.st==='walk'){e.vx+=(want*Math.sign(dx)*e.spd-e.vx)*Math.min(1,dt*4);if(e.cd<=0&&ad<600&&!p.dead){e.st='wind';e.t=0}}
       else if(e.st==='wind'){e.vx*=.8;if(e.t>.7){e.st='walk';e.cd=rnd(1.6,2.6);G.B.push({x:e.x+e.face*30,y:e.y-72,vx:e.face*560,vy:0,dmg:e.dmg,t:2.2,c:'#ff8a1f'});SFX.shot()}}
     }else if(e.type==='drone'){
-      const hy=GY-138+Math.sin(e.t*2+e.bob)*25;
+      const hy=GY-122+Math.sin(e.t*2+e.bob)*20;
       e.vx+=((ad>140?Math.sign(dx)*e.spd:-Math.sign(dx)*40)-e.vx)*Math.min(1,dt*3);
       e.y+=(hy-e.y)*Math.min(1,dt*3);
       if(e.cd<=0&&ad<500&&!p.dead){e.cd=rnd(1.8,2.8);const a=Math.atan2(p.y-70-e.y,dx);G.B.push({x:e.x,y:e.y+8,vx:Math.cos(a)*420,vy:Math.sin(a)*420,dmg:e.dmg,t:2,c:'#ff2bd6'});SFX.shot()}
@@ -317,6 +339,10 @@ function update(dt){
         if(e.t>1.4){e.st='walk';e.fired=0;e.cd=rnd(1.4,2.4)}
       }
     }
+    // nikdo nesmí zůstat mimo arénu (hráč by na něj nedosáhl)
+    if(G.lock){const L=G.lock.L+40,R=G.lock.R-40;
+      if(e.x<L)e.vx=Math.max(e.vx,e.spd);else if(e.x>R)e.vx=Math.min(e.vx,-e.spd);
+      if(e.x>L&&e.x<R)e.x=clamp(e.x+e.vx*dt,L,R)-e.vx*dt}
     e.x+=e.vx*dt;
     if(!e.fly)e.y=GY;
   }
@@ -327,7 +353,7 @@ function update(dt){
   // střely
   for(const b of G.B){b.t-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
     if(!p.dead&&Math.abs(b.x-p.x)<(b.wave?20:16)&&b.y>p.y-125&&b.y<p.y+4){
-      if(p.atk>0&&!b.wave&&Math.sign(b.x-p.x)===p.face){b.vx*=-1.2;b.vy*=-1;b.deflect=1;b.c='#19e6ff';SFX.coin()}
+      if(p.atk>0&&!b.wave&&!b.deflect&&Math.sign(b.x-p.x)===p.face){b.vx*=-1.2;b.vy*=-1;b.deflect=1;b.c='#19e6ff';SFX.coin()}
       else if(!b.deflect){hurtPlayer(b.dmg,b.x);b.t=0}}
     if(b.deflect)for(const e of G.E){if(!e.dead&&Math.abs(b.x-e.x)<e.w+8&&b.y>e.y-e.h&&b.y<e.y+4){hurtEnemy(e,b.dmg*1.5,Math.sign(b.vx)*150,'#19e6ff');b.t=0;break}}
     if(b.y>GY)b.t=0;
@@ -453,6 +479,7 @@ function drawHeroBody(p,t){
   cx.translate(0,26);cx.rotate(zap?0:-.4);cx.fillStyle='#7b8594';cx.fillRect(-5,0,10,24);cx.fillStyle='#19e6ff';cx.fillRect(-2,4,4,14);
   cx.save();cx.shadowColor='#19e6ff';cx.shadowBlur=10;cx.fillStyle='#19e6ff';cx.fillRect(-1,6,2,10);cx.restore();
   cx.fillStyle='#3a404c';cx.fillRect(-6,24,12,10);
+  if(D.w==='twin'){cx.save();cx.translate(0,30);cx.rotate(.3);drawWeapon('twin',WP.twin);cx.restore()}
   if(zap||Math.random()<.04){cx.strokeStyle='#ffe066';cx.lineWidth=1.5;cx.beginPath();let x=0,y=30;cx.moveTo(x,y);for(let k=0;k<4;k++){x+=rnd(-8,8);y+=rnd(4,9);cx.lineTo(x,y)}cx.stroke()}
   cx.restore();
   leg(5,air?-.3:-sw*.6);
@@ -478,8 +505,9 @@ function drawHeroBody(p,t){
   cx.restore();
   // přední paže + katana
   let ang;
-  if(p.atk>0){const ph=1-p.atk/.28;
-    if(p.atkN===1)ang=-0.4+ (ph)*-2.6+2.4;   // úder zespodu
+  const w=wp();
+  if(p.atk>0){const ph=1-p.atk/p.atkT;
+    if(p.atkN%2===1)ang=-0.4+ (ph)*-2.6+2.4;   // úder zespodu
     else ang=-2.3+ph*3.4;}
   else ang=.95+sw*.15;
   cx.save();cx.translate(8,-96+br);
@@ -487,16 +515,33 @@ function drawHeroBody(p,t){
   cx.rotate(arm);cx.fillStyle='#0d0d12';cx.fillRect(-5,0,10,24);cx.translate(0,24);cx.rotate(-.2);cx.fillStyle='#101016';cx.fillRect(-4,0,9,20);
   cx.translate(0,22);cx.fillStyle='#22222a';cx.fillRect(-5,-3,11,9);
   cx.rotate(ang-arm+.2-Math.PI/2);
-  cx.fillStyle='#2a2a30';cx.fillRect(-3,-16,6,20);cx.fillStyle='#c9b26a';cx.fillRect(-6,3,12,3);
-  cx.save();cx.shadowColor='#19e6ff';cx.shadowBlur=16;
-  const bl=cx.createLinearGradient(0,6,0,78);bl.addColorStop(0,'#e9fdff');bl.addColorStop(1,'#19e6ff');cx.fillStyle=bl;
-  cx.beginPath();cx.moveTo(-2,6);cx.lineTo(3,6);cx.quadraticCurveTo(4,50,0,80);cx.quadraticCurveTo(-3,50,-2,6);cx.fill();cx.restore();
-  if(Math.random()<.15){cx.fillStyle='#ffe066';cx.fillRect(rnd(-3,3),rnd(60,80),2,2)}
+  drawWeapon(D.w,w);
   cx.restore();
   // stopa čepele
-  if(p.atk>0){const ph=1-p.atk/.28;cx.save();cx.globalAlpha=Math.sin(ph*Math.PI)*.85;cx.shadowColor='#19e6ff';cx.shadowBlur=20;cx.strokeStyle='#bff6ff';cx.lineWidth=p.atkN===2?10:6;cx.beginPath();
-    if(p.atkN===1)cx.arc(14,-64,68,1.1,-1.0,true);else cx.arc(14,-74,p.atkN===2?84:72,-1.3,1.0);cx.stroke();cx.restore()}
+  if(p.atk>0){const ph=1-p.atk/p.atkT,rr=w.reach+8;cx.save();cx.globalAlpha=Math.sin(ph*Math.PI)*.85;cx.shadowColor=w.c;cx.shadowBlur=20;cx.strokeStyle=w.c2;cx.lineWidth=(p.fin?10:6)*(D.w==='hammer'?1.5:1);cx.beginPath();
+    if(p.atkN%2===1)cx.arc(14,-64,rr,1.1,-1.0,true);else cx.arc(14,-74,rr*(p.fin?1.15:1),-1.3,1.0);cx.stroke();cx.restore()}
   cx.restore();
+}
+
+function drawWeapon(k,w){
+  // osa zbraně míří dolů (+y), rukojeť je v počátku
+  cx.save();
+  if(k==='hammer'){
+    cx.fillStyle='#2a2a30';cx.fillRect(-3,-12,6,w.len+12);
+    cx.shadowColor=w.c;cx.shadowBlur=18;cx.fillStyle='#3a3320';cx.fillRect(-16,w.len-6,32,24);
+    cx.fillStyle=w.c;cx.fillRect(-16,w.len-2,32,4);cx.fillRect(-16,w.len+10,32,4);cx.fillRect(14,w.len-6,4,24);
+  }else if(k==='scythe'){
+    cx.fillStyle='#24202e';cx.fillRect(-2.5,-20,5,w.len+20);
+    cx.shadowColor=w.c;cx.shadowBlur=18;cx.fillStyle=w.c2;cx.beginPath();cx.moveTo(-2,w.len-4);cx.quadraticCurveTo(-44,w.len-10,-58,w.len-48);cx.quadraticCurveTo(-36,w.len-22,2,w.len+4);cx.fill();
+    cx.strokeStyle=w.c;cx.lineWidth=2;cx.stroke();
+  }else{
+    cx.fillStyle='#2a2a30';cx.fillRect(-3,-12,6,16);cx.fillStyle='#c9b26a';cx.fillRect(-6,3,12,3);
+    cx.shadowColor=w.c;cx.shadowBlur=16;
+    const L=w.len,bl=cx.createLinearGradient(0,6,0,L);bl.addColorStop(0,w.c2);bl.addColorStop(1,w.c);cx.fillStyle=bl;
+    cx.beginPath();cx.moveTo(-2,6);cx.lineTo(3,6);cx.quadraticCurveTo(4,L*.62,0,L);cx.quadraticCurveTo(-3,L*.62,-2,6);cx.fill();
+  }
+  cx.restore();
+  if(Math.random()<.12){cx.fillStyle='#ffe066';cx.fillRect(rnd(-3,3),rnd(w.len*.7,w.len),2,2)}
 }
 
 /* ---------- kreslení: nepřátelé ---------- */
@@ -615,7 +660,7 @@ requestAnimationFrame(frame);
 function showScr(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
   const play=!id;$('#pad').classList.toggle('on',play&&TOUCH);$('#pauseB').style.display=play?'block':'none';if(!play)releaseAll()}
 let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,1500)}
-function menu(){mode='menu';G=null;save();
+function menu(){mode='menu';G=null;save();postScore();
   $('#mStats').innerHTML=`<div class="stat"><span>Level</span><span class="k">${D.lvl}</span></div><div class="stat"><span>Noc</span><span class="k">${D.night}</span></div><div class="stat"><span>Kredity</span><span class="k">${fmt(D.cr)} Kč</span></div><div class="stat"><span>Nejlepší noc</span><span class="k">${D.best}</span></div>`;
   $('#mPlay').textContent=D.night>1?'▶ POKRAČOVAT – NOC '+D.night:'▶ HRÁT';
   $('#mSnd').textContent='🔊 ZVUK: '+(D.snd?'ZAP':'VYP');showScr('menu')}
@@ -623,21 +668,43 @@ function shop(){mode='shop';save();
   $('#sCr').textContent=fmt(D.cr)+' Kč';
   $('#sList').innerHTML=UPS.map(([k,n,d])=>{const c=upCost(k),mx=D.up[k]>=UPMAX;return `<div class="card up"><div style="flex:1"><b>${n} <span class="k">${D.up[k]}/${UPMAX}</span></b><span>${d}</span></div><button class="btn y" data-u="${k}" ${mx||D.cr<c?'disabled':''}>${mx?'MAX':fmt(c)+' Kč'}</button></div>`}).join('');
   $('#sList').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const k=b.dataset.u,c=upCost(k);if(D.cr>=c&&D.up[k]<UPMAX){D.cr-=c;D.up[k]++;SFX.lvl();shop()}});
+  $('#sWpn').innerHTML=Object.entries(WP).map(([k,w])=>{const own=D.own.includes(k),eq=D.w===k;
+    return `<div class="card up" style="border-color:${w.c}88"><div style="flex:1"><b style="color:${w.c}">${w.n}</b><span>${w.d}</span></div><button class="btn ${eq?'':'y'}" data-w="${k}" ${eq||(!own&&D.cr<w.cost)?'disabled':''}>${eq?'V RUCE':own?'VZÍT':fmt(w.cost)+' Kč'}</button></div>`}).join('');
+  $('#sWpn').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const k=b.dataset.w,w=WP[k];
+    if(!D.own.includes(k)){if(D.cr<w.cost)return;D.cr-=w.cost;D.own.push(k);SFX.lvl();toast(w.n.toUpperCase())}
+    D.w=k;save();shop()});
   $('#sGo').textContent='▶ NOC '+D.night;showScr('shop')}
 function gameOver(){if(mode!=='play')return;mode='over';save();
   $('#oInfo').innerHTML=`<div class="stat"><span>Noc</span><span class="k">${G.n}</span></div><div class="stat"><span>Zneškodněno</span><span class="k">${G.kills}</span></div><div class="stat"><span>Kredity tuto noc</span><span class="k">+${fmt(G.crGain)} Kč</span></div><div class="help">Kredity a XP ti zůstávají. Vylepši se a zkus to znovu.</div>`;
   $('#oRev').style.display=G.revived?'none':'block';showScr('over')}
 function nightWon(){if(mode!=='play')return;mode='win';
-  const bonus=100+G.n*40;D.cr+=bonus;G.crGain+=bonus;D.best=Math.max(D.best,G.n);D.night++;save();
+  const bonus=100+G.n*40;D.cr+=bonus;G.crGain+=bonus;D.best=Math.max(D.best,G.n);D.night++;save();postScore();
   $('#wT').textContent='NOC '+G.n+' PŘEŽITA';
   $('#wInfo').innerHTML=`<div class="stat"><span>Zneškodněno</span><span class="k">${G.kills}</span></div><div class="stat"><span>XP</span><span class="k">+${G.xpGain}</span></div><div class="stat"><span>Bonus za noc</span><span class="k">+${bonus} Kč</span></div><div class="stat"><span>Kredity celkem tuto noc</span><span class="k">+${fmt(G.crGain)} Kč</span></div>`;
   $('#wAd').disabled=false;$('#wAd').style.display='block';showScr('win')}
+const API=location.protocol==='file:'?null:(/onrender\.com$|^localhost$|^127\./.test(location.hostname)?'':'https://pocket-life-ktew.onrender.com');
+const score=()=>D.best*1000+Math.min(999,D.lvl);
+function postScore(){
+  const h=score();if(API===null||!D.name||!D.best||h<=(D.posted||0))return;
+  fetch(API+'/api/nscore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({n:D.name,h})}).then(r=>{if(r.ok){D.posted=h;save()}}).catch(()=>{});
+}
+function topScr(){mode='top';$('#tName').value=D.name||'';showScr('top');
+  const el=$('#tList');if(API===null){el.textContent='Žebříček je dostupný na webu hry.';return}
+  el.textContent='Načítám…';
+  fetch(API+'/api/ntop',{cache:'no-store'}).then(r=>r.json()).then(list=>{
+    if(!list.length){el.textContent='Zatím nikdo. Buď první!';return}
+    el.innerHTML=list.map((r,i)=>`<div class="stat" style="${r.n===D.name?'color:#ffcc33':''}"><span>${i+1}. ${r.n.replace(/[&<>"']/g,'')}</span><span>Noc ${Math.floor(r.h/1000)} · LVL ${r.h%1000}</span></div>`).join('');
+  }).catch(()=>{el.textContent='Žebříček se nepodařilo načíst.'});
+}
+$('#tName').addEventListener('change',()=>{const n=$('#tName').value.replace(/[\u0000-\u001f]/g,'').trim().slice(0,16);if(n!==D.name){D.name=n;D.posted=0;save();postScore();setTimeout(topScr,800)}});
 function togglePause(){if(mode!=='play')return;paused=!paused;if(paused){showScr('pause')}else showScr(null)}
 function ad(name,ok){if(window.BXAds)BXAds.rewarded(name,ok,m=>toast(m));else ok()}
 function inter(cb){if(window.BXAds&&D.night>3)BXAds.maybeInterstitial('next',cb);else cb()}
 
 $('#mPlay').onclick=startNight;
 $('#mShop').onclick=shop;
+$('#mTop').onclick=topScr;
+$('#tBack').onclick=()=>{const n=$('#tName').value.trim().slice(0,16);if(n!==D.name){D.name=n;D.posted=0;save();postScore()}menu()};
 $('#mSnd').onclick=()=>{D.snd=!D.snd;save();menu()};
 $('#sGo').onclick=()=>inter(startNight);
 $('#sBack').onclick=menu;
