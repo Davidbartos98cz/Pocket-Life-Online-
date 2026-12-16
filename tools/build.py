@@ -16,6 +16,11 @@ CSS='''
 #v3q{pointer-events:auto;background:#10131fcc;color:#cfd6ea;border:1.5px solid #5a6488;border-radius:10px;padding:8px 10px;font:700 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
 #v3qp{display:none;position:absolute;top:calc(52px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));pointer-events:auto;background:#10131ff2;border:1.5px solid #5a6488;border-radius:12px;padding:10px;width:230px;color:#e8e0cc;font:600 13px system-ui,sans-serif;box-shadow:0 8px 30px #000a;z-index:2}
 #v3qp.on{display:block}
+#v3job{pointer-events:auto;background:#10131fcc;color:#f2ead8;border:1.5px solid #ffd23a;border-radius:10px;padding:7px 10px;font:700 14px system-ui,sans-serif;cursor:pointer}
+#v3l{min-width:0;flex:1}
+#v3jt{display:none;margin-top:8px;width:max-content;pointer-events:auto;cursor:pointer;background:#10131fe0;color:#f2ead8;border:2px solid #ffd23a;border-radius:10px;padding:6px 10px;font:700 13px system-ui,sans-serif;max-width:62vw;text-shadow:0 1px 2px #000}
+#v3jt small{color:#cfd6ea;font-weight:600}
+#v3jt.hot{animation:jth .6s infinite alternate}@keyframes jth{to{background:#5a1410e0}}
 #v3pf{pointer-events:auto;background:#10131fcc;color:#f2ead8;border:1.5px solid #5a6488;border-radius:10px;padding:7px 10px;font:700 14px system-ui,sans-serif;cursor:pointer}
 #v3ch{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border:2px solid #fff9;border-radius:50%;pointer-events:none;display:none;box-shadow:0 0 0 1px #0006}
 #v3ch:after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#ff5a4a;border-radius:50%}
@@ -47,7 +52,7 @@ CSS='''
 #nhead small{display:block;color:#9aa3bd;font-size:12px}
 #ntxt{color:#e8e0cc;font-size:14px;margin:0 0 10px;line-height:1.4}
 '''
-MARK='''<div id="v3d" aria-label="3D město"><canvas id="v3cv"></canvas><div id="v3top"><div id="v3hud"></div><div id="v3r"><button id="v3pf" aria-label="Profil zločince">📁</button><button id="v3q" aria-label="Kvalita grafiky">⚙️ --</button><button id="v3x">✕ Zavřít 3D</button></div><div id="v3qp"></div></div><canvas id="v3mini" width="260" height="260"></canvas><div id="v3ch"></div><div id="v3pad" aria-label="Šipky pohybu"><button data-d="u" aria-label="Dopředu">▲</button><button data-d="l" aria-label="Doleva">◀</button><button data-d="r" aria-label="Doprava">▶</button><button data-d="d" aria-label="Dozadu">▼</button></div><div id="v3act"><button id="v3fire" hidden aria-label="Útok">💥</button><button id="v3wp" aria-label="Zbraň">✋</button></div><div id="v3bot"><button id="v3out" hidden>🚪 Vystoupit</button><button id="v3go" hidden></button><div id="v3hint">Klepni na budovu nebo na minimapu a dojdeš tam. Tahem prstu se rozhlédneš.</div></div></div><div id="npcd"><div id="nhead"></div><p id="ntxt"></p><div id="nbtn"></div></div>
+MARK='''<div id="v3d" aria-label="3D město"><canvas id="v3cv"></canvas><div id="v3top"><div id="v3l"><div id="v3hud"></div><div id="v3jt"></div></div><div id="v3r"><button id="v3job" aria-label="Zakázky">📱</button><button id="v3pf" aria-label="Profil zločince">📁</button><button id="v3q" aria-label="Kvalita grafiky">⚙️ --</button><button id="v3x">✕ Zavřít 3D</button></div><div id="v3qp"></div></div><canvas id="v3mini" width="260" height="260"></canvas><div id="v3ch"></div><div id="v3pad" aria-label="Šipky pohybu"><button data-d="u" aria-label="Dopředu">▲</button><button data-d="l" aria-label="Doleva">◀</button><button data-d="r" aria-label="Doprava">▶</button><button data-d="d" aria-label="Dozadu">▼</button></div><div id="v3act"><button id="v3fire" hidden aria-label="Útok">💥</button><button id="v3wp" aria-label="Zbraň">✋</button></div><div id="v3bot"><button id="v3out" hidden>🚪 Vystoupit</button><button id="v3go" hidden></button><div id="v3hint">Klepni na budovu nebo na minimapu a dojdeš tam. Tahem prstu se rozhlédneš.</div></div></div><div id="npcd"><div id="nhead"></div><p id="ntxt"></p><div id="nbtn"></div></div>
 '''
 GLUE=open(os.path.join(ROOT,'src','glue3.js')).read()
 import subprocess,os,hashlib

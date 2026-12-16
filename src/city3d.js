@@ -1308,6 +1308,11 @@ function create(canvas,opt){
     // ikony míst (vzpřímené)
     g.font=Math.round(mBig?20:26)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';
     for(var kk in places){var q3=tp(places[kk].pos.x,places[kk].pos.z);var dd=Math.hypot(q3[0]-R0,q3[1]-R0);if(!mBig&&dd>R0-14){var f=(R0-14)/dd;q3=[R0+(q3[0]-R0)*f,R0+(q3[1]-R0)*f];g.globalAlpha=.8}g.fillText(places[kk].emoji,q3[0],q3[1]);g.globalAlpha=1}
+    // cíl zakázky
+    if(MK.on){var qm=tp(MK.x,MK.z),dm=Math.hypot(qm[0]-R0,qm[1]-R0),lim=R0-16,edge=!mBig&&dm>lim;if(edge){var fm=lim/dm;qm=[R0+(qm[0]-R0)*fm,R0+(qm[1]-R0)*fm]}
+      var pr2=(mBig?9:12)+(cf?2:0);g.fillStyle=MK.c;g.strokeStyle='#000';g.lineWidth=3;g.beginPath();g.arc(qm[0],qm[1],pr2,0,7);g.fill();g.stroke();
+      if(!edge){g.strokeStyle=MK.c;g.lineWidth=2;g.setLineDash([6,6]);var pa=tp(P.x,P.z);g.beginPath();g.moveTo(pa[0],pa[1]);g.lineTo(qm[0],qm[1]);g.stroke();g.setLineDash([])}
+      g.fillStyle='#000';g.font='800 '+(mBig?13:16)+'px sans-serif';g.fillText(MK.ic||'!',qm[0],qm[1]+1)}
     // hráč
     var pp=tp(P.x,P.z);g.save();g.translate(pp[0],pp[1]);g.rotate(rot-P.yaw);var ps=mBig?1:1.5;g.scale(ps,ps);
     g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=1.5;g.beginPath();g.moveTo(0,-9);g.lineTo(7,7);g.lineTo(0,3);g.lineTo(-7,7);g.closePath();g.fill();g.stroke();g.restore();
@@ -1491,6 +1496,29 @@ function create(canvas,opt){
     if(!(wpn==='rifle'))PR.armL.s.rotation.z=0;
     if(ring){ring.position.set(P.x,.06,P.z);ring.rotation.z=t*1.2}
   }
+  // ---- zakázky: značka cíle (světelný sloup + kruh na zemi), může sledovat NPC ----
+  var MK={g:new THREE.Group(),on:false,x:0,z:0,n:null,c:'#ffd23a',t:0,ic:''};
+  (function(){
+    var bm=new THREE.MeshBasicMaterial({color:0xffd23a,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,side:THREE.DoubleSide});
+    var bg=new THREE.CylinderGeometry(.9,1.3,46,14,1,true);bg.translate(0,23,0);MK.beam=new THREE.Mesh(bg,bm);
+    var rm=new THREE.MeshBasicMaterial({color:0xffd23a,transparent:true,opacity:.85,depthWrite:false,fog:false,side:THREE.DoubleSide});
+    var rg=new THREE.RingGeometry(1.7,2.3,36);rg.rotateX(-Math.PI/2);MK.ring=new THREE.Mesh(rg,rm);MK.ring.position.y=.07;
+    var ac=document.createElement('canvas');ac.width=ac.height=64;var ag=ac.getContext('2d');ag.fillStyle='#fff';ag.strokeStyle='#000';ag.lineWidth=5;ag.beginPath();ag.moveTo(10,14);ag.lineTo(54,14);ag.lineTo(32,54);ag.closePath();ag.stroke();ag.fill();
+    MK.arr=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(ac),color:0xffd23a,fog:false,depthWrite:false}));MK.arr.scale.set(1.7,1.7,1);MK.arr.position.y=3.4;MK.g.add(MK.arr);
+    MK.g.add(MK.beam);MK.g.add(MK.ring);MK.g.visible=false;scene.add(MK.g);
+  })();
+  function setMark(x,z,col,ic){MK.on=true;MK.n=null;MK.x=x;MK.z=z;MK.c=col||'#ffd23a';MK.ic=ic||'';MK.beam.material.color.set(MK.c);MK.ring.material.color.set(MK.c);MK.arr.material.color.set(MK.c);MK.g.visible=true;MK.g.position.set(x,0,z)}
+  function markNpc(n,col,ic){var g=n.rig.root.position;setMark(g.x,g.z,col||'#ff3b3b',ic);MK.n=n}
+  function clearMark(){MK.on=false;MK.n=null;MK.g.visible=false}
+  function markDist(){return MK.on?Math.hypot(MK.x-P.x,MK.z-P.z):-1}
+  function mkTick(dt){if(!MK.on)return;MK.t+=dt;
+    if(MK.n&&MK.n.present&&MK.n.alive){var g=MK.n.rig.root.position;MK.x=g.x;MK.z=g.z}
+    MK.g.position.set(MK.x,0,MK.z);var pu=1+.18*Math.sin(MK.t*5);MK.ring.scale.set(pu,1,pu);MK.arr.position.y=(MK.n?3:3.4)+.45*Math.sin(MK.t*4);MK.beam.material.opacity=(TOP?.22:.3)+.08*Math.sin(MK.t*3);
+    MK.g.visible=!IN}
+  function randSpot(a,b){var RG=[39,76,109,142,176].filter(function(r){return r>=a-6&&r<=b+6});if(!RG.length)RG=[76];
+    for(var i=0;i<80;i++){var r=RG[Math.floor(Math.random()*RG.length)]+(Math.random()-.5)*9,an=Math.random()*6.283,x=Math.cos(an)*r,z=Math.sin(an)*r;
+      if(freeAt(x,z)&&Math.hypot(x,z-92)>28&&Math.hypot(x-P.x,z-P.z)>=a*.5)return [x,z]}
+    return [0,36]}
   function trTick(dt){for(var i=TR.length-1;i>=0;i--){var r=TR[i];r.l-=dt;r.m.material.opacity=Math.max(0,r.l/.09);if(r.l<=0){scene.remove(r.m);r.m.material.dispose();TR.splice(i,1)}}}
   // obrys hráče za zdí: druhý průchod jen tam, kde je postava zakrytá (GreaterDepth)
   // je hráč schovaný za budovou? (vzorky mezi hráčem a kamerou proti velkým kolizním boxům; výška domu ~9 m)
@@ -1725,7 +1753,7 @@ function create(canvas,opt){
     if(fzF===60){fzA=new Map();scene.traverse(function(o){fzA.set(o,fzK(o))});return}
     if(fzF===150&&fzA){
       var skip=new Set();function sk(g){if(g)g.traverse(function(o){skip.add(o)})}
-      sk(cam);sk(PR&&PR.root);sk(ring);walkers.forEach(function(n){sk(n.rig.root)});parked.forEach(function(c){sk(c.m)});lanes.forEach(function(ln){ln.v.forEach(function(v){sk(v.m)})});
+      sk(cam);sk(PR&&PR.root);sk(ring);sk(MK.g);walkers.forEach(function(n){sk(n.rig.root)});parked.forEach(function(c){sk(c.m)});lanes.forEach(function(ln){ln.v.forEach(function(v){sk(v.m)})});
       scene.traverse(function(o){if(o===scene||skip.has(o)||!o.matrixAutoUpdate||o.isLight||o.isCamera)return;var k=fzA.get(o);if(k===undefined||k!==fzK(o))return;
         o.updateMatrix();o.matrixAutoUpdate=false;fzL.push([o,k])});
       scene.updateMatrix();scene.matrixAutoUpdate=false;fzA=null;return}
@@ -1963,7 +1991,7 @@ function create(canvas,opt){
     if(MOB&&!shOpt){shOpt=1;scene.traverse(function(o){if(o.isMesh&&!o.isInstancedMesh&&!o.userData.keep)o.castShadow=false});
       var kp=function(g){g.traverse(function(m){if(m.isMesh)m.castShadow=true})};walkers.forEach(function(n){kp(n.rig.root)});lanes.forEach(function(ln){ln.v.forEach(function(v){kp(v.m)})});parked.forEach(function(c){kp(c.m)});if(PR)kp(PR.root)}
     if(MOB){fc2++;if(fc2%2===1)renderer.shadowMap.needsUpdate=true}
-    wpnTick(dt);bloodTick(dt);
+    wpnTick(dt);bloodTick(dt);mkTick(dt);
     if(TL.red){TL.t+=dt;var ph8=(TL.t%16)<8;TL.red.color.setHex(ph8?0xff2a1a:0x3a0a08);TL.grn.color.setHex(ph8?0x0a2a12:0x1aff5a)}
     rnd3(scene);if(TOP&&!D&&!window.__noghost)ghostPass();
     if(flash>0)applyWorldLight();
@@ -2005,7 +2033,7 @@ function create(canvas,opt){
     });
   })();
   setPlayer('citizen',false,7);CY=P.yaw;
-  return {hurt:hurtFx,bleed:bleed,setPlayer:setPlayer,setView:setView,view:function(){return TOP?'top':'fp'},setStick:setStick,setWeapon:setWeapon,attack:attack,weapon:function(){return wpn},setMood:setMood,setResp:function(r){respV=+r||0},stars:starLv,
+  return {setMark:setMark,markNpc:markNpc,clearMark:clearMark,markDist:markDist,mark:function(){return MK.on?{x:MK.x,z:MK.z,n:MK.n}:null},randSpot:randSpot,hurt:hurtFx,bleed:bleed,setPlayer:setPlayer,setView:setView,view:function(){return TOP?'top':'fp'},setStick:setStick,setWeapon:setWeapon,attack:attack,weapon:function(){return wpn},setMood:setMood,setResp:function(r){respV=+r||0},stars:starLv,
     hasInterior:hasInterior,enterInterior:enterInterior,exitInterior:exitInterior,inside:function(){return IN?IN.key:null},sfx:sfx,
     fps:function(){return Math.round(fpsV)},frozen:function(){return fzL.length},cols:function(){return colliders},quality:function(){return QL},mob:function(){return MOB},scene:scene,cam:cam,pride:function(){return pride},prideHide:prideHide,setDay:setDay,myst:function(){return myst},stats:function(){var i=renderer.info;return {calls:i.render.calls,tris:i.render.triangles,geo:i.memory.geometries,tex:i.memory.textures,rs:rs,lowQ:lowQ,objs:(function(){var n=0;scene.traverse(function(){n++});return n})()}},opt:opt,walkTo:walkTo,pos:function(){return [P.x,P.z,P.tx,P.tz,P.vx,P.vz,P.wp?1:0]},cars:function(){return parked},tp:function(x,z,y){P.x=x;P.z=z;if(y!==undefined)P.yaw=y;P.tx=P.tz=null},enterCar:enterCar,exitCar:exitCar,setOwn:setOwn,setGang:setGang,killNpc:killNpc,removeNpc:removeNpc,fleeNpc:fleeNpc,scare:function(r,sec){scare(P.x,P.z,r,sec)},copsNear:copsNear,endTalk:function(n){if(n){n.talking=false;n.wait=1}},state:function(){return {driving:!!D,v:D?D.v:0,own:!!(D&&D.c.own)}},npcs:walkers,look:function(y,p2){P.yaw=y;P.pitch=p2||0},start:start,stop:stop,resize:resize,setHour:setHour,setWeather:setWeather,setWanted:setWanted,setLoc:setLoc,places:places,
     dispose:function(){stop();window.removeEventListener('resize',resize);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);renderer.dispose()}};

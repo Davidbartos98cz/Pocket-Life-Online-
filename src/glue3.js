@@ -204,6 +204,7 @@ function tick(){
     var r=Math.round,st=city?city.state():{driving:false,v:0};
     hud.textContent=document.getElementById('clock').textContent+'   💰 '+(r(S.money*100)/100)+' Kč   ❤️ '+r(S.hp)+'   🍖 '+r(S.food)+'   💧 '+r(S.water)+'   ⚡ '+r(S.energy)+'   👊 '+r(S.resp)+(S.wanted>=10?'   🚔 '+starStr(S.wanted):'')+(st.driving?'   🚗 '+r(Math.abs(st.v)*3.6)+' km/h':'');
     outB.hidden=!st.driving;if(st.driving)go.hidden=true;qBtn();
+    var jn=Date.now();jobTick(tick.jt?Math.min(2,(jn-tick.jt)/1000):0);tick.jt=jn;
     if(city){var ins=city.inside(),sn=starsOf(S.wanted);city.setResp(S.resp);
       if(S.wanted>0&&(ins?sn<=2:city.copsNear(38)===0)){S.wanted=Math.max(0,S.wanted-(ins?.25:.5))}
       if(sn<lastStars&&sn<=2)toast(sn?'🔍 Policie ztrácí stopu.':'✅ Policie tě přestala hledat.');else if(sn>lastStars&&sn>=2)toast('🚨 Hledanost '+starStr(S.wanted)+(sn>=4?' Policie střílí!':sn>=3?' Jedou posily!':' Policie tě honí!'));lastStars=sn;
@@ -458,15 +459,86 @@ function need3(cb){
   el.onerror=function(){t3busy=0;log('3D potřebuje připojení k internetu.');sig='';draw()};
   document.head.appendChild(el);
 }
+/* ===== Zakázky ve 3D (kurýr, balíček bez otázek, odvoz autem, vymáhání dluhu) ===== */
+var JT={courier:{n:'📦 Kurýr',d:'Vyzvedni balíček a doruč ho včas.',c:'#ffd23a'},shady:{n:'🎒 Balíček bez otázek',d:'Dvojnásobná odměna. U předání nesmí být policie.',c:'#c07cff'},
+  taxi:{n:'🚕 Odvoz autem',d:'Potřebuješ auto. Vyzvedni zákazníka a doveď ho bez nehod.',c:'#5ad0ff'},debt:{n:'💰 Vymáhání dluhu',d:'Najdi dlužníka a dostaň z něj peníze.',c:'#ff4a3a'}},
+  jobN=null,jobOff=null,jobEl=null;
+function jd(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])}
+function jobPos(){var p=city.pos();return [p[0],p[1]]}
+function debtPick(){var me=jobPos(),c=city.npcs.filter(function(n){return n.alive&&n.present&&!n.dead&&!n.myst&&!n.staff&&!n.gang&&n.role!=='cop'&&n.rig&&(function(d){return d>25&&d<130})(jd(me,[n.rig.root.position.x,n.rig.root.position.z]))});
+  return c.length?c[Math.floor(Math.random()*c.length)]:null}
+function jobMake(k){
+  var L=S.lvl||1,me=jobPos(),j={k:k,st:0,dmg:0};
+  if(k==='debt'){var n=debtPick();if(!n)return null;j.tn=n.name;j.pay=Math.round((140+L*22+Math.random()*80)/10)*10;j.left=170;j.tot=170;return j}
+  var a=city.randSpot(30,120),b=city.randSpot(40,180),t=0;for(;t<20&&jd(a,b)<60;t++)b=city.randSpot(40,180);
+  var d=jd(me,a)+jd(a,b);j.a=a;j.b=b;j.d=Math.round(d);
+  if(k==='taxi'){j.pay=Math.round((90+d*.75+L*10)*(S.cls==='driver'?1.3:1)/10)*10;j.left=Math.round(d/9+35)}
+  else{j.pay=Math.round((40+d*.38+L*8)*(k==='shady'?2.2:1)/10)*10;j.left=Math.round(d/4+35)}
+  j.tot=j.left;return j}
+function jobMark(){
+  if(!city)return;var j=S.job;if(!j){city.clearMark();return}var T=JT[j.k];
+  if(j.k==='debt'){if(!jobN||!jobN.alive||!jobN.present){jobN=null;var n=null;city.npcs.forEach(function(x){if(x.name===j.tn&&x.alive&&x.present)n=x});if(!n){n=debtPick();if(n)j.tn=n.name}jobN=n}
+    if(jobN)city.markNpc(jobN,T.c,'$');else city.clearMark();return}
+  var p=j.st?j.b:j.a;city.setMark(p[0],p[1],T.c,j.st?'B':'A')}
+function jobPay(t){var j=S.job,p=Math.max(10,Math.round(j.pay));S.money+=p;S.xp+=6+(S.lvl|0);S.rep+=j.k==='shady'||j.k==='debt'?-1:2;S.resp+=j.k==='shady'||j.k==='debt'?3:1;
+  S.qs=S.qs||{};S.qs.job=(S.qs.job|0)+1;var r=REC();r.job=(r.job|0)+1;log('📱 Zakázka splněna: '+JT[j.k].n.slice(2)+' (+'+p+' Kč).');S.job=null;jobN=null;city.clearMark();clamp();sig='';toast('✅ '+t+' +'+p+' Kč');jobUi()}
+function jobFail(t){var j=S.job;if(!j)return;S.rep-=2;S.mood-=3;log('📱 Zakázka nevyšla: '+JT[j.k].n.slice(2)+'.');S.job=null;jobN=null;if(city)city.clearMark();clamp();sig='';toast('❌ '+t);jobUi()}
+function jobUi(){
+  if(!jobEl){jobEl=document.getElementById('v3jt');jobEl.onclick=function(){if(S.job)jobGo()}}
+  var j=S.job;if(!j){jobEl.style.display='none';return}var T=JT[j.k],m=Math.max(0,Math.ceil(j.left)),dd=city&&city.markDist?Math.round(city.markDist()):-1;
+  var step=j.k==='debt'?'Najdi '+(j.tn||'dlužníka').split(' ')[0]:j.k==='taxi'?(j.st?'Dovez zákazníka do B':'Přijeď autem pro zákazníka (A)'):(j.st?'Doruč do B':'Vyzvedni balíček (A)');
+  jobEl.style.display='block';jobEl.style.borderColor=T.c;jobEl.className=m<=15?'hot':'';
+  jobEl.innerHTML='<b>'+T.n+'</b> · '+Math.floor(m/60)+':'+('0'+m%60).slice(-2)+'<br><small>'+esc(step)+(dd>=0?' · '+dd+' m':'')+' · 🧭</small>'}
+function jobGo(){var m=city&&city.mark();if(!m)return;city.walkTo(m.x,m.z,null);toast('🧭 Jdeš k cíli zakázky.')}
+function jobTick(dt){
+  var j=S.job;if(!j||!city){jobUi();return}
+  if(city.inside()){jobUi();return}
+  j.left-=dt;if(j.left<=0){jobFail(j.k==='debt'?'Dlužník ti zmizel. Zakázka propadla.':'Nestihl jsi to. Zakázka propadla.');return}
+  var st=city.state(),d=city.markDist();
+  if(j.k==='debt'){if(!jobN||!jobN.alive||!jobN.present)jobMark();jobUi();return}
+  var R0=st.driving?6:2.8;
+  if(d>=0&&d<R0){
+    if(j.k==='taxi'&&!st.driving){if(!jobTick.w||Date.now()-jobTick.w>5000){jobTick.w=Date.now();toast('🚕 Zákazník chce jet autem. Přijeď sem autem.')}}
+    else if(st.driving&&Math.abs(st.v)>4){if(!jobTick.w||Date.now()-jobTick.w>4000){jobTick.w=Date.now();toast('Zpomal a zastav u značky.')}}
+    else if(!j.st){j.st=1;j.left+=j.k==='taxi'?0:5;jobMark();toast(j.k==='taxi'?'🚕 Zákazník nastoupil. Jeď do B, opatrně!':j.k==='shady'?'🎒 Máš balíček. Nekoukej dovnitř a vyhni se policii.':'📦 Balíček vyzvednut. Doruč ho do B.')}
+    else{
+      if(j.k==='shady'&&city.copsNear(28)>0){S.wanted+=22;REC().threat++;if(Math.random()<.5){jobFail('👮 Policie u předávky! Balíček jsi musel zahodit.');return}toast('👮 Policie je blízko, ale předávka proběhla.')}
+      if(j.k==='taxi'){var k=Math.max(.4,1-.12*j.dmg);j.pay*=k;jobPay(j.dmg?'Zákazník vystoupil (nárazy: '+j.dmg+', méně spropitného).':'Zákazník spokojen, dal ti spropitné.');if(!j.dmg)S.money+=20}
+      else jobPay(j.k==='shady'?'Předáno. Nikdo se na nic neptal.':'Balíček doručen.');return}
+  }
+  jobUi()}
+function jobCrash(){var j=S.job;if(j&&j.k==='taxi'&&j.st){j.dmg++;toast('💥 Zákazník: „Pozor! Já chci dojet živý!“')}}
+function jobDebt(n){
+  var j=S.job;cur=n;city.endTalk&&0;
+  var head=avatar(n.seed,'me')+'<div><b>'+esc(n.name)+'</b><small>Dlužník · dluží '+j.pay+' Kč</small></div>';
+  var thr=Math.min(.85,.3+S.str*.05+(S.resp-40)/220+(S.wanted>=25?.1:0));
+  panel(head,'„Ty jsi od nich? Já to vrátím, fakt! Jen potřebuju ještě týden…“',[
+    ['😠 Pohrozit ('+Math.round(thr*100)+' %)',function(){if(Math.random()<thr){pn.classList.remove('on');dlgOpen=false;city.endTalk(n);jobPay(first(n)+' zbledl'+g(n,'','a')+' a vysypal'+g(n,'','a')+' peníze.')}else{pn.classList.remove('on');dlgOpen=false;city.endTalk(n);city.fleeNpc(n,12);toast('🏃 '+first(n)+' se vysmál'+g(n,'','a')+' a utíká! Dožeň '+g(n,'ho','ji')+' a uhoď.')}}],
+    ['🤜 Zmlátit '+g(n,'ho','ji'),function(){pn.classList.remove('on');dlgOpen=false;city.endTalk(n);S.wanted+=8*(1.5-S.anon/100);S.hp-=Math.round(Math.random()*6);REC().hurt++;city.bleed&&city.bleed(n.rig.root.position.x,1,n.rig.root.position.z,10,1.2);city.fleeNpc(n,10);jobPay('Pár ran a '+first(n)+' zaplatil'+g(n,'','a')+'.')}],
+    ['🤝 Nechat '+g(n,'ho','ji')+' být',function(){pn.classList.remove('on');dlgOpen=false;city.endTalk(n);S.rep+=3;S.sane+=2;S.mood+=2;S.job=null;jobN=null;city.clearMark();clamp();log('Nechal jsi dlužníka '+n.name+' být.');toast('🤝 '+first(n)+' ti děkuje. Zakázku jsi vrátil.');jobUi()}]]);
+}
+function jobAttack(n,res){var j=S.job;if(!j||j.k!=='debt'||n!==jobN)return;if(res==='kill'){jobFail('Dlužník je mrtvý. Peníze nebudou.');return}jobPay(first(n)+' zakňučel'+g(n,'','a')+': „Dobře, dobře! Tady to máš!“')}
+function jobMenu(){
+  if(dlgOpen)return;
+  var head='<div style="font-size:30px">📱</div><div><b>Zakázky</b><small>Zakázky z ulice · hotovo celkem '+((S.rec&&S.rec.job)|0)+'</small></div>';
+  if(S.job){var j=S.job;panel(head,JT[j.k].n+': '+JT[j.k].d+' Odměna '+Math.round(j.pay)+' Kč, zbývá '+Math.ceil(j.left)+' s.',[
+    ['🧭 Ukázat cestu',function(){closePanel();jobGo()}],['❌ Zrušit zakázku',function(){closePanel();jobFail('Zakázku jsi zrušil.')}],['Zavřít',closePanel]]);return}
+  if(!jobOff||jobOff.t<Date.now()-90000){jobOff={t:Date.now(),l:[]};var ks=Object.keys(JT).sort(function(){return Math.random()-.5});ks.forEach(function(k){if(jobOff.l.length<3){var j=jobMake(k);if(j)jobOff.l.push(j)}})}
+  var b=jobOff.l.map(function(j){return [JT[j.k].n+' · '+j.pay+' Kč · '+j.left+' s'+(j.d?' · '+j.d+' m':''),function(){closePanel();S.job=j;jobOff=null;jobN=null;jobMark();jobUi();toast(JT[j.k].d+' Cíl svítí a je na minimapě.')}]});
+  b.push(['Zavřít',closePanel]);
+  panel(head,'Vyber si zakázku. Klepnutím na lištu zakázky nahoře tě postava dovede k cíli. Nabídka se obnoví za chvíli.',b);
+}
+document.getElementById('v3job').onclick=function(){if(city)jobMenu()};
 function open3d(){
   if(!started||!S.cls||!S.alive)return;
   if(!window.THREE){need3(open3d);return}
   if(!city&&window.City3D)city=City3D.create(cv,{onNear:onNear,onArrive:onArrive,mini:document.getElementById('v3mini'),
-    onNpc:function(n){if(n.staff){staffMenu(n);return}if(n.myst==='pride'){prideScene(n);return}if(n.myst){myMenu(n.myst);return}n.greet=(LN[n.role]||LN.citizen)[0];menu(n)},
+    onNpc:function(n){if(S.job&&S.job.k==='debt'&&n===jobN){jobDebt(n);return}if(n.staff){staffMenu(n);return}if(n.myst==='pride'){prideScene(n);return}if(n.myst){myMenu(n.myst);return}n.greet=(LN[n.role]||LN.citizen)[0];menu(n)},
     onCar:carPrompt,
     onRunOver:function(n){S.wanted+=30*(1.5-S.anon/100);S.sane-=6;S.hp-=5;S.rep-=6;clamp();log('Přejel jsi '+n.name+'.');toast('Přejel jsi '+n.name+'. Hledanost roste.')},
-    onAttack:onAttack,onSpot:onSpot,
+    onAttack:function(n,r,w){onAttack(n,r,w);jobAttack(n,r)},onSpot:onSpot,
     onEvent:function(type,n,x){
+      if(type==='crash'){jobCrash();return}
       if(ev3(type,n,x))return;
       if(type==='pride'){if(n)toast('Dnes se '+arguments[2]+' koná pochod Pride. Klepni na účastníky.');return}
       if(type==='mystery'){if(n)toast('Na náměstí se zase něco děje. Kadeřnické křeslo, Saša a Pavel Drtina.');return}
@@ -476,7 +548,7 @@ function open3d(){
   if(!city){log('3D pohled se nepodařilo spustit. Potřebuje WebGL a připojení k internetu.');sig='';draw();return}
   if(city.setPlayer&&city.__pc!==S.cls){city.__pc=S.cls;var PCR={thief:'thief',dealer:'dealer',fraud:'biz',nerd:'student',brawler:'thug',driver:'citizen',charmer:'tourist',medic:'citizen',boss:'biz'};var hs=0;for(var ci=0;ci<(S.name||'').length;ci++)hs=(hs*31+S.name.charCodeAt(ci))|0;city.setPlayer(PCR[S.cls]||'citizen',S.cls==='charmer',Math.abs(hs)%997+3)}
   window.__city=city;ov.classList.add('on');hint.textContent='Klepni na budovu, osobu, auto nebo minimapu. Tahem otočíš kamerou.';
-  city.resize();city.setLoc(S.loc);goSpot=null;document.getElementById('v3mini').style.display='';wpSet(wpCur&&(wpCur==='fist'||S.own[wpCur])?wpCur:null);lastStars=starsOf(S.wanted);tick();city.start();clearInterval(tm);tm=setInterval(tick,400);
+  city.resize();city.setLoc(S.loc);goSpot=null;document.getElementById('v3mini').style.display='';wpSet(wpCur&&(wpCur==='fist'||S.own[wpCur])?wpCur:null);lastStars=starsOf(S.wanted);jobMark();tick();city.start();clearInterval(tm);tm=setInterval(tick,400);
 }
 function close3d(){
   pn.classList.remove('on');if(dlgOpen&&cur!==undefined)dlgOpen=false;
