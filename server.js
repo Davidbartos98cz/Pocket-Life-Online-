@@ -9,7 +9,7 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
 const MAX_CLIENTS = +process.env.MAX_CLIENTS || 200;
 const PUBLIC = __dirname;
-const STATIC = new Set(['index.html','jumpa.html','manifest.webmanifest','sw.js','icon-192.png','icon-512.png']);
+const STATIC = new Set(['index.html','jumpa.html','jumpa-cover.png','jumpa-square.png','jumpa-thumb.jpg','manifest.webmanifest','sw.js','icon-192.png','icon-512.png']);
 const TOPICS = new Set(['chat', 'gift', 'claim', 'hinv', 'hok', 'hres', 'raid', 'raidres', 'friend']);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
 
