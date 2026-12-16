@@ -35,6 +35,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 h2{margin:0 0 8px;text-align:center;letter-spacing:2px;color:#fff;text-shadow:0 0 10px #ff2bd6}
 #pad{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}
 #pad.on{display:block}
+#pad.p3 #bL,#pad.p3 #bR{display:none}
 .tb{position:absolute;pointer-events:auto;width:64px;height:64px;border-radius:50%;background:#0d1b2a99;border:2px solid #19e6ffaa;color:#bff6ff;font-size:26px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 10px #19e6ff55}
 .tb.on{background:#19e6ff55}
 .tb.p{border-color:#ff2bd6aa;color:#ffd0f6;box-shadow:0 0 10px #ff2bd655}
@@ -60,10 +61,12 @@ h2{margin:0 0 8px;text-align:center;letter-spacing:2px;color:#fff;text-shadow:0 
   <h1 class="logo">NIGHTSTALKER</h1>
   <div class="sub">INFILTRATOR · NEON CITY</div>
   <div class="card" id="mStats"></div>
+  <button class="btn p" id="m3d">🧊 HRÁT VE 3D <small>souboje ve 3D městě · novinka</small></button>
   <button class="btn p" id="mPlay">▶ HRÁT</button>
   <button class="btn" id="mShop">⚙ VYLEPŠENÍ A ZBRANĚ</button>
   <button class="btn" id="mTop">🏆 ŽEBŘÍČEK</button>
   <button class="btn" id="mSnd">🔊 ZVUK: ZAP</button>
+  <button class="btn" id="mGore">🩸 KREV VE 3D: ZAP</button>
   <div class="help">Počítač: ←→ / A D chůze · ↑ / W / mezerník skok · J útok katanou · K úskok · L kyber‑výboj<br>Telefon: tlačítka na obrazovce. Přežij noc, vyčisti ulice, poraz bosse každou 3. noc.</div>
   <div class="help"><a href="/" style="color:#19e6ff">Další hry Bartechxx</a> · <a href="soukromi.html" style="color:#19e6ff">Soukromí</a></div>
 </div></div>
@@ -170,7 +173,7 @@ const SFX={
 const K={l:0,r:0,j:0,a:0,s:0,d:0},Q={j:0,a:0,s:0,d:0};
 const press=k=>{if(k in Q)Q[k]=.25};
 const KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'j',KeyW:'j',Space:'j',KeyJ:'a',KeyX:'a',KeyK:'d',KeyC:'d',ShiftLeft:'d',KeyL:'s',KeyV:'s'};
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=KM[e.code];if(k){if(!e.repeat)press(k);K[k]=1;e.preventDefault()}if(e.code==='Escape'||e.code==='KeyP')togglePause()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=play3d&&(e.code==='KeyW'||e.code==='ArrowUp')?null:KM[e.code];if(k){if(!e.repeat)press(k);K[k]=1;e.preventDefault()}if(e.code==='Escape'||e.code==='KeyP')togglePause()});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)K[k]=0});
 [['bL','l'],['bR','r'],['bJ','j'],['bA','a'],['bS','s'],['bD','d']].forEach(([id,k])=>{
   const el=$('#'+id);
@@ -181,7 +184,7 @@ function releaseAll(){for(const k in K)K[k]=0;for(const k in Q)Q[k]=0;document.q
 if(window.BXAds)BXAds.onBusy(b=>{if(b)releaseAll()});
 
 /* ---------- stav hry ---------- */
-let G=null,mode='menu',paused=false;
+let G=null,mode='menu',paused=false,play3d=false;
 function newNight(){
   const n=D.night,segs=Math.min(7,3+Math.floor(n/2)),boss=n%3===0;
   const waves=[];
@@ -191,7 +194,7 @@ function newNight(){
     p:{x:120,y:GY,vx:0,vy:0,face:1,hp:maxHP(),en:100,ground:true,atk:0,atkN:0,combo:0,comboT:0,swing:0,dash:0,dashCd:0,inv:0,zap:0,walk:0,hurtT:0,jumpHeld:false},
     E:[],B:[],P:[],T:[],bolts:[],coins:[],kills:0,crGain:0,xpGain:0,shake:0,revived:false,t:0,cars:[],bossRef:null,flash:0};
 }
-function startNight(){ac();newNight();mode='play';paused=false;showScr(null);toast('NOC '+G.n+(G.n%3===0?' · BOSS':''));}
+function startNight(){if(play3d&&window.N3)return N3.start();ac();newNight();mode='play';paused=false;showScr(null);toast('NOC '+G.n+(G.n%3===0?' · BOSS':''));}
 
 /* ---------- nepřátelé ---------- */
 const sc=()=>1+.22*(G.n-1);
@@ -598,7 +601,7 @@ function stripes(x,y,w,h,frac,c1){
 function neonBox(x,y,w,h,c){cx.save();cx.fillStyle='#08101cdd';cx.fillRect(x,y,w,h);cx.shadowColor=c;cx.shadowBlur=10;cx.strokeStyle=c;cx.lineWidth=2;cx.strokeRect(x,y,w,h);cx.restore()}
 const DATE=(()=>{const d=new Date();return d.getDate()+'. '+(d.getMonth()+1)+'. '+d.getFullYear()})();
 function drawHUD(){
-  const p=G.p,s=W<700?.8:1;
+  const p=G.p,s=Math.min(1,(W-60)/420);
   cx.save();cx.translate(10,10);cx.scale(s,s);
   neonBox(0,0,96,96,'#ffcc33');
   cx.fillStyle='#ffcc33';cx.textAlign='center';cx.font='800 13px system-ui';cx.fillText('LVL',48,20);
@@ -618,7 +621,7 @@ function drawHUD(){
   // boss bar
   const b=G.bossRef;if(b&&!b.dead&&!(b.delay>0)){const w=Math.min(520,W-40),x=(W-w)/2;cx.fillStyle='#fff';cx.font='900 14px system-ui';cx.textAlign='center';cx.fillText('ENFORCER',W/2,VH-62);stripes(x,VH-54,w,12,b.hp/b.max,'#ff2bd6');}
   // šipka dál
-  if(!G.lock&&G.waves.some(w=>!w.started)||(!G.lock&&G.waves.every(w=>w.done))){if(Math.sin(performance.now()/200)>0){cx.fillStyle='#19e6ff';cx.font='900 30px system-ui';cx.textAlign='right';cx.fillText('GO ›',W-20,GY-170)}}
+  if(!G.lock&&G.waves.some(w=>!w.started)||(!G.lock&&G.waves.every(w=>w.done))){if(Math.sin(performance.now()/200)>0){cx.fillStyle='#19e6ff';cx.font='900 '+Math.min(30,W/14|0)+'px system-ui';cx.textAlign='right';cx.fillText(play3d?'GO ▲':'GO ›',W-20,play3d?VH*.45:GY-170)}}
   cx.textAlign='left';
 }
 
@@ -627,6 +630,7 @@ let last=performance.now();
 function frame(now){
   requestAnimationFrame(frame);
   let dt=Math.min(.033,(now-last)/1000);last=now;
+  if(play3d)return;
   const busy=window.__adPause||(window.BXAds&&BXAds.busy);
   if(mode==='play'&&!paused&&!busy)update(dt);
   cx.setTransform(SC,0,0,SC,0,0);
@@ -658,12 +662,12 @@ requestAnimationFrame(frame);
 
 /* ---------- obrazovky ---------- */
 function showScr(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
-  const play=!id;$('#pad').classList.toggle('on',play&&TOUCH);$('#pauseB').style.display=play?'block':'none';if(!play)releaseAll()}
+  const play=!id;$('#pad').classList.toggle('on',play&&TOUCH);$('#pad').classList.toggle('p3',play3d);if(window.N3)N3.ui(play);$('#pauseB').style.display=play?'block':'none';if(!play)releaseAll()}
 let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,1500)}
-function menu(){mode='menu';G=null;save();postScore();
+function menu(){mode='menu';G=null;play3d=false;if(window.N3)N3.hide();save();postScore();
   $('#mStats').innerHTML=`<div class="stat"><span>Level</span><span class="k">${D.lvl}</span></div><div class="stat"><span>Noc</span><span class="k">${D.night}</span></div><div class="stat"><span>Kredity</span><span class="k">${fmt(D.cr)} Kč</span></div><div class="stat"><span>Nejlepší noc</span><span class="k">${D.best}</span></div>`;
   $('#mPlay').textContent=D.night>1?'▶ POKRAČOVAT – NOC '+D.night:'▶ HRÁT';
-  $('#mSnd').textContent='🔊 ZVUK: '+(D.snd?'ZAP':'VYP');showScr('menu')}
+  $('#mSnd').textContent='🔊 ZVUK: '+(D.snd?'ZAP':'VYP');$('#mGore').textContent='🩸 KREV VE 3D: '+(D.gore!==false?'ZAP':'VYP');showScr('menu')}
 function shop(){mode='shop';save();
   $('#sCr').textContent=fmt(D.cr)+' Kč';
   $('#sList').innerHTML=UPS.map(([k,n,d])=>{const c=upCost(k),mx=D.up[k]>=UPMAX;return `<div class="card up"><div style="flex:1"><b>${n} <span class="k">${D.up[k]}/${UPMAX}</span></b><span>${d}</span></div><button class="btn y" data-u="${k}" ${mx||D.cr<c?'disabled':''}>${mx?'MAX':fmt(c)+' Kč'}</button></div>`}).join('');
@@ -702,9 +706,13 @@ function ad(name,ok){if(window.BXAds)BXAds.rewarded(name,ok,m=>toast(m));else ok
 function inter(cb){if(window.BXAds&&D.night>3)BXAds.maybeInterstitial('next',cb);else cb()}
 
 $('#mPlay').onclick=startNight;
+$('#m3d').onclick=()=>{ac();play3d=true;if(window.N3)return N3.start();
+  const b=$('#m3d');b.disabled=true;const s=document.createElement('script');s.src='ns3d.js?v=2';
+  s.onload=()=>{b.disabled=false;N3.start()};s.onerror=()=>{b.disabled=false;play3d=false;toast('3D se nenačetlo, zkus to znovu')};document.head.appendChild(s)};
 $('#mShop').onclick=shop;
 $('#mTop').onclick=topScr;
 $('#tBack').onclick=()=>{const n=$('#tName').value.trim().slice(0,16);if(n!==D.name){D.name=n;D.posted=0;save();postScore()}menu()};
+$('#mGore').onclick=()=>{D.gore=D.gore===false;save();menu()};
 $('#mSnd').onclick=()=>{D.snd=!D.snd;save();menu()};
 $('#sGo').onclick=()=>inter(startNight);
 $('#sBack').onclick=menu;
